@@ -1,0 +1,431 @@
+/*
+ * AnoVNC limited build - static UI.
+ * No CDN, no framework, no noVNC stylesheet.
+ */
+
+:root {
+    color-scheme: dark;
+    --bg: #0b0e13;
+    --panel: #151a22;
+    --panel-2: #1c232d;
+    --line: rgba(255, 255, 255, 0.11);
+    --text: #e8edf5;
+    --muted: #94a0b2;
+    --accent: #5b9fe0;
+    --accent-2: #3a78b8;
+    --ok: #4fd18b;
+    --warn: #e0b05b;
+    --danger: #e07070;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    overflow-x: hidden;
+}
+
+button,
+input {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+/* ---------- setup screen ---------- */
+
+.setup {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) 16px
+             calc(18px + env(safe-area-inset-bottom, 0px));
+    background:
+        radial-gradient(900px 500px at 50% -10%, rgba(91, 159, 224, 0.16), transparent 70%),
+        radial-gradient(700px 420px at 100% 110%, rgba(58, 120, 184, 0.12), transparent 70%);
+}
+
+.brand {
+    width: 100%;
+    max-width: 620px;
+    margin: 0 0 16px;
+}
+
+.brand h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 650;
+    letter-spacing: 0.3px;
+}
+
+.card {
+    width: 100%;
+    max-width: 620px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: rgba(21, 26, 34, 0.92);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.field label {
+    display: block;
+    margin: 0 0 7px 2px;
+    color: var(--muted);
+    font-size: 12.5px;
+    letter-spacing: 0.3px;
+}
+
+.input-row {
+    display: flex;
+    gap: 9px;
+}
+
+.input-row input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 48px;
+    padding: 0 13px;
+    border: 1px solid #333d4c;
+    border-radius: 11px;
+    background: #0f1319;
+    color: var(--text);
+    font-size: 17px;
+    letter-spacing: 0.4px;
+    outline: none;
+}
+
+.input-row input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(91, 159, 224, 0.18);
+}
+
+.input-row input::placeholder {
+    color: #667386;
+    font-size: 15px;
+    letter-spacing: 0;
+}
+
+.btn {
+    min-height: 46px;
+    padding: 0 15px;
+    border: 1px solid #374252;
+    border-radius: 11px;
+    background: #232b36;
+    color: var(--text);
+    font-size: 15px;
+    white-space: nowrap;
+    transition: background 0.15s ease, transform 0.06s ease;
+}
+
+.btn:active {
+    transform: translateY(1px);
+    background: #2b3542;
+}
+
+.btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+    transform: none;
+}
+
+.btn-primary {
+    border-color: rgba(91, 159, 224, 0.55);
+    background: linear-gradient(180deg, #5b9fe0 0%, #3a78b8 100%);
+    color: #fff;
+    font-weight: 600;
+}
+
+.btn-primary:active {
+    background: linear-gradient(180deg, #4d8fce 0%, #2f659d 100%);
+}
+
+.btn-primary:disabled {
+    opacity: 0.45;
+}
+
+.btn-wide {
+    width: 100%;
+}
+
+.action-row {
+    margin-top: 12px;
+}
+
+.progress {
+    margin-top: 13px;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: rgba(0, 0, 0, 0.22);
+}
+
+.progress-text {
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.bar {
+    height: 5px;
+    margin-top: 9px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+}
+
+.bar > i {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #4a8bce, #79b7f2);
+    transition: width 0.18s ease;
+}
+
+.progress-foot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 7px;
+}
+
+.link {
+    padding: 4px 2px;
+    border: 0;
+    background: transparent;
+    color: #8fc3f5;
+    font-size: 13px;
+}
+
+.link:active {
+    color: #cfe6ff;
+}
+
+.result {
+    margin-top: 14px;
+    padding-top: 13px;
+    border-top: 1px solid var(--line);
+}
+
+.result-host {
+    margin: 0 0 9px;
+    color: #bcd8f3;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    overflow-wrap: anywhere;
+}
+
+.access {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.access-btn {
+    flex: 1 1 170px;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 1px solid rgba(91, 159, 224, 0.42);
+    border-radius: 11px;
+    background: #1d2a39;
+    color: #d7e8fa;
+    font-size: 14.5px;
+}
+
+.access-btn:active {
+    background: #263a50;
+}
+
+.notice {
+    margin-top: 13px;
+    padding: 10px 12px;
+    border: 1px solid rgba(224, 176, 91, 0.25);
+    border-radius: 10px;
+    background: rgba(224, 176, 91, 0.08);
+    color: #e6c587;
+    font-size: 12.8px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- viewer ---------- */
+
+.viewer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background: #000;
+    overflow: hidden;
+}
+
+.screen {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow: hidden;
+    background: #000;
+    touch-action: none;
+}
+
+.screen canvas {
+    display: block;
+}
+
+/* ---------- credentials (full layer, nothing can cover it) ---------- */
+
+.cred {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 11vh 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    background: rgba(6, 8, 12, 0.94);
+    overflow-y: auto;
+}
+
+.cred-card {
+    width: 100%;
+    max-width: 420px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #161c25;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+.cred-title {
+    font-size: 18px;
+    font-weight: 650;
+}
+
+.cred-sub {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.cred-field {
+    display: block;
+    margin-top: 13px;
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.cred-field input {
+    display: block;
+    width: 100%;
+    height: 48px;
+    margin-top: 6px;
+    padding: 0 12px;
+    border: 1px solid #333d4c;
+    border-radius: 10px;
+    background: #0d1117;
+    color: var(--text);
+    font-size: 17px;
+    outline: none;
+}
+
+.cred-field input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(91, 159, 224, 0.18);
+}
+
+.cred-err {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(224, 112, 112, 0.12);
+    color: #f0a0a0;
+    font-size: 12.5px;
+}
+
+.cred-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    margin-top: 16px;
+}
+
+.cred-actions .btn {
+    min-width: 92px;
+}
+
+/* ---------- reconnect banner ---------- */
+
+.reconnect {
+    position: absolute;
+    left: 50%;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: calc(100vw - 28px);
+    padding: 9px 12px;
+    border: 1px solid rgba(224, 176, 91, 0.28);
+    border-radius: 11px;
+    background: rgba(28, 24, 16, 0.9);
+    color: #e6c587;
+    font-size: 12.5px;
+    transform: translateX(-50%);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.4);
+}
+
+.reconnect .link {
+    flex: 0 0 auto;
+    color: #f0d7a0;
+}
+
+@media (max-width: 560px) {
+    .card {
+        padding: 15px;
+        border-radius: 15px;
+    }
+    .input-row {
+        flex-wrap: wrap;
+    }
+    .input-row input {
+        flex-basis: 100%;
+    }
+    .input-row .btn {
+        width: 100%;
+    }
+}

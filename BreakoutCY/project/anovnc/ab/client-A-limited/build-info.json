@@ -1,0 +1,8 @@
+{
+  "name": "AnoVNC-limited",
+  "version": "1.0.0-AnoVNC-limited",
+  "built_at": "2026-12-27 20:48:35",
+  "source": "noVNC 1.7.0 core RFB (from ../noVNC)",
+  "bundle": "esbuild iife (es2018)",
+  "protocol": "file:// static multi-file"
+}

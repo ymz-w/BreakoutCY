@@ -1,0 +1,17 @@
+{
+  "updated": "2026-12-13 19:55:06",
+  "peers": [
+    {
+      "ip": "192.168.40.11",
+      "blocked": true,
+      "last_seen": 0,
+      "note": ""
+    },
+    {
+      "ip": "192.168.40.13",
+      "blocked": true,
+      "last_seen": 0,
+      "note": ""
+    }
+  ]
+}

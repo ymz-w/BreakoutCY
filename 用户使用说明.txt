@@ -1,0 +1,40 @@
+用户使用说明
+
+
+班级内部方案:
+
+在班级cy系统的主机, 安装python, node.js
+
+下载项目包 https://github.com/ymz-w/BreakoutCY/releases/latest 中的 client-server-release.zip
+
+解压到班级cy系统的主机磁盘中阅读 用户使用说明.txt
+进行下一步
+
+---
+家庭方案:
+
+下载项目包 https://github.com/ymz-w/BreakoutCY/releases/latest 中的 client-server-release.zip 或 termux-server-release.zip
+前者为win系统使用, 后者为安卓系统使用
+
+访问192.168.0.1之类更改lan口网段为192.168.40.xx
+修改路由器内网地址不影响正常上网
+
+对win, 仿照上述 班级内部方案
+
+对安卓, 下载到手机后(或者之前)
+安装termux, 地址https://github.com/termux/termux-app/releases/latest
+解压termux-server-release.zip, 读 用户使用说明.txt
+进行下一步
+
+
+
+---
+
+阅读更多项目内的文档
+
+使用ai活动更多使用说明
+
+或联系本人获得更多信息
+
+~~其实我觉得这文件可能没多少用~~
+~~不建议一点IT知识都没有的用户使用, 如果有的话, 大概还是和ai聊聊如何使用本项目比较方便~~

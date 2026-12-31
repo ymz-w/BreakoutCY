@@ -1,0 +1,7 @@
+{
+    "listen_host": "0.0.0.0",
+    "listen_port": 6080,
+    "vnc_host": "127.0.0.1",
+    "vnc_port": 5900,
+    "auto_start_tightvnc": true
+}

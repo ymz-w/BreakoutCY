@@ -1,0 +1,241 @@
+/* ==========================================================================
+ * app.css —— A 端样式（平板 Chrome / file:// 环境）
+ *
+ * 铁律（来自 AB架构说明.md 第 6 节，都是踩过的坑）：
+ *   ❌ 不用 inset:0 简写        → 一律写全 top/right/bottom/left
+ *   ❌ 不用浮层弹窗            → 一切操作「就地展开」
+ *   ✅ 用 100dvh 而非 100vh
+ *   ✅ Flex / Grid 正常
+ * ========================================================================== */
+
+* {
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  background: #0f1419;
+  color: #e6edf3;
+  font-family: -apple-system, "Noto Sans CJK SC", "Source Han Sans SC",
+               "Microsoft YaHei", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  padding: 12px 12px 32px 12px;
+}
+
+.wrap {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+h1 {
+  font-size: 19px;
+  margin: 6px 0 2px 0;
+  font-weight: 600;
+}
+
+.sub {
+  color: #8b98a5;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+/* ---------------- 连接状态条 ---------------- */
+.conn {
+  display: -webkit-box;
+  display: flex;
+  -webkit-box-align: center;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #161b22;
+  border: 1px solid #232a33;
+  margin-bottom: 12px;
+}
+
+.dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #6e7681;
+  -webkit-box-flex: 0;
+  flex: 0 0 auto;
+}
+
+.dot.open   { background: #3fb950; }
+.dot.connecting { background: #d29922; }
+.dot.closed { background: #f85149; }
+
+.conn-text { font-size: 14px; }
+.conn-sub  { color: #8b98a5; font-size: 12px; }
+
+/* ---------------- 主状态卡 ---------------- */
+.card {
+  background: #161b22;
+  border: 1px solid #232a33;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.card-label {
+  color: #8b98a5;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.big-state {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.big-state.blocked   { color: #f85149; }
+.big-state.allowed   { color: #3fb950; }
+.big-state.unknown   { color: #8b98a5; }
+
+.big-note {
+  font-size: 13px;
+  color: #8b98a5;
+  margin-top: 6px;
+}
+
+.kv {
+  display: -webkit-box;
+  display: flex;
+  -webkit-box-pack: justify;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  border-top: 1px solid #21262d;
+  font-size: 14px;
+}
+
+.kv:first-of-type { border-top: 0; }
+.kv .k { color: #8b98a5; }
+.kv .v {
+  text-align: right;
+  word-break: break-all;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- 操作区（就地展开） ---------------- */
+.actions {
+  display: -webkit-box;
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+button {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 1px solid #30363d;
+  background: #21262d;
+  color: #e6edf3;
+  font-size: 16px;
+  font-family: inherit;
+  padding: 14px 16px;
+  border-radius: 10px;
+  min-height: 48px;              /* 触摸目标够大 */
+  cursor: pointer;
+  -webkit-box-flex: 1;
+  flex: 1;
+}
+
+button:disabled {
+  opacity: 0.45;
+}
+
+button.danger  { background: #3d1418; border-color: #6e2126; color: #ffb3b8; }
+button.success { background: #10281a; border-color: #1f5c33; color: #8ce99a; }
+button.ghost   { background: #161b22; }
+
+/* 就地展开的确认条：不做浮层，直接出现在按钮下方 */
+.inline-confirm {
+  background: #1c2128;
+  border: 1px solid #30363d;
+  border-left: 3px solid #d29922;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.inline-confirm .q { margin-bottom: 10px; }
+
+.inline-confirm .row {
+  display: -webkit-box;
+  display: flex;
+  gap: 10px;
+}
+
+/* ---------------- 提示 / 错误 ---------------- */
+.toast {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  margin-bottom: 12px;
+  word-break: break-word;
+}
+
+.toast.err  { background: #3d1418; border: 1px solid #6e2126; color: #ffb3b8; }
+.toast.info { background: #12243d; border: 1px solid #1f4b7a; color: #a8d3ff; }
+.toast.ok   { background: #10281a; border: 1px solid #1f5c33; color: #8ce99a; }
+
+/* ---------------- 列表 ---------------- */
+.peer {
+  display: -webkit-box;
+  display: flex;
+  -webkit-box-pack: justify;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid #21262d;
+  font-size: 14px;
+}
+
+.peer:first-of-type { border-top: 0; }
+
+.tag {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.tag.blocked { background: #3d1418; color: #ffb3b8; }
+.tag.allowed { background: #10281a; color: #8ce99a; }
+
+.settings {
+  font-size: 13px;
+  color: #8b98a5;
+}
+
+.settings input {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  font-size: 15px;
+  font-family: inherit;
+  border-radius: 8px;
+  border: 1px solid #30363d;
+  background: #0d1117;
+  color: #e6edf3;
+}
+
+.hint {
+  color: #6e7681;
+  font-size: 12px;
+  margin-top: 10px;
+  line-height: 1.6;
+}

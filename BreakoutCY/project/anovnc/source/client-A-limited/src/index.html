@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0b0e13">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>AnoVNC</title>
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+
+    <section id="setup" class="setup">
+        <header class="brand">
+            <h1>AnoVNC</h1>
+        </header>
+
+        <div class="card">
+            <div class="field">
+                <label for="hostInput">局域网 IP</label>
+                <div class="input-row">
+                    <input id="hostInput" type="text" inputmode="decimal"
+                           autocomplete="off" autocapitalize="off" spellcheck="false"
+                           placeholder="192.168.40.10">
+                    <button id="useIp" class="btn btn-primary" type="button">访问</button>
+                </div>
+            </div>
+
+            <div class="action-row">
+                <button id="scan" class="btn btn-wide" type="button">自动寻找</button>
+            </div>
+
+            <div id="progress" class="progress" hidden>
+                <div id="progressText" class="progress-text"></div>
+                <div class="bar"><i id="bar"></i></div>
+                <div class="progress-foot">
+                    <button id="cancelScan" class="link" type="button">停止扫描</button>
+                </div>
+            </div>
+
+            <div id="result" class="result" hidden>
+                <div id="resultHost" class="result-host"></div>
+                <div id="access" class="access"></div>
+            </div>
+
+            <div id="notice" class="notice" role="status" hidden></div>
+        </div>
+    </section>
+
+    <section id="viewer" class="viewer" hidden>
+        <div id="screen" class="screen"></div>
+
+        <div id="cred" class="cred" hidden>
+            <div class="cred-card">
+                <div class="cred-title">请输入密码</div>
+                <label id="userWrap" class="cred-field" hidden>
+                    用户名
+                    <input id="username" type="text" autocomplete="username" spellcheck="false">
+                </label>
+                <label class="cred-field">
+                    密码
+                    <input id="password" type="password" autocomplete="current-password">
+                </label>
+                <div id="credErr" class="cred-err" hidden></div>
+                <div class="cred-actions">
+                    <button id="credCancel" class="btn" type="button">取消</button>
+                    <button id="credOk" class="btn btn-primary" type="button">连接</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="reconnect" class="reconnect" hidden>
+            <span id="reconnectText">连接断开，正在重连…</span>
+            <button id="reconnectStop" class="link" type="button">停止重连</button>
+        </div>
+    </section>
+
+</div>
+
+<script defer src="app/rfb.bundle.js"></script>
+<script defer src="app/app.js"></script>
+</body>
+</html>

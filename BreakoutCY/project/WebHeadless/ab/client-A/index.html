@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<meta name="format-detection" content="telephone=no">
+<title>WebHeadless</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+<!-- Inline icon sprite: no external SVG requests, safe under file:// -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-forward" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="i-reload" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-tabs" viewBox="0 0 24 24"><rect x="3" y="7" width="14" height="14" rx="2"/><path d="M7 4h14v14"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/></symbol>
+  <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M8 7l4-4 4 4"/><path d="M8 17l4 4 4-4"/></symbol>
+  <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="5"/><path d="M12 2v7"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3.5 3 14.5 0 18"/><path d="M12 3c-3 3.5-3 14.5 0 18"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5.5 12a10 10 0 0 1 13 0"/><path d="M9 15.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2"/><path d="M9 10h6M9 14h6"/></symbol>
+  <symbol id="i-cookie" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-8-8c.2 2 1.3 3.6 3.1 4.3 1.7.6 3.3.5 4.9-.3"/><circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1" fill="currentColor" stroke="none"/><circle cx="14" cy="16" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h9"/></symbol>
+</svg>
+
+<div id="app" class="app">
+  <header id="chrome" class="chrome">
+    <div class="tabbar">
+      <div id="tabstrip" class="tabstrip" role="tablist" aria-label="标签页"></div>
+      <button id="newTabBtn" class="icon-btn tab-action" type="button" title="新建标签页" aria-label="新建标签页">
+        <svg class="ic"><use href="#i-plus"/></svg>
+      </button>
+      <button id="menuBtn" class="icon-btn tab-action" type="button" title="菜单" aria-label="菜单">
+        <svg class="ic"><use href="#i-menu"/></svg>
+      </button>
+    </div>
+    <div class="navrow">
+      <button id="backBtn" class="icon-btn" type="button" title="后退" aria-label="后退">
+        <svg class="ic"><use href="#i-back"/></svg>
+      </button>
+      <button id="fwdBtn" class="icon-btn" type="button" title="前进" aria-label="前进">
+        <svg class="ic"><use href="#i-forward"/></svg>
+      </button>
+      <button id="reloadBtn" class="icon-btn reload" type="button" title="刷新" aria-label="刷新">
+        <svg class="ic"><use href="#i-reload"/></svg>
+      </button>
+      <form id="addrForm" class="addr-wrap" autocomplete="off">
+        <span id="schemeIcon" class="scheme"><svg class="ic"><use href="#i-globe"/></svg></span>
+        <input id="addr" class="addr" type="text" inputmode="url" enterkeyhint="go"
+               autocapitalize="off" autocomplete="off" spellcheck="false"
+               placeholder="搜索或输入网址" aria-label="地址栏">
+        <button id="goBtn" class="go" type="submit">前往</button>
+      </form>
+      <button id="starBtn" class="icon-btn star" type="button" title="收藏" aria-label="收藏">
+        <svg class="ic"><use href="#i-star"/></svg>
+      </button>
+    </div>
+    <div id="progress" class="progress"><span id="progressBar"></span></div>
+  </header>
+
+  <main id="stage" class="stage">
+    <canvas id="screen" width="480" height="900"></canvas>
+    <!-- Native A-side pages (home / downloads / resources / cookies / source).
+         They are real local DOM, not a JPEG stream from the headless browser,
+         so text selection, scrolling and touch stay like a normal page. -->
+    <div id="localPage" class="local-page" hidden></div>
+    <!-- Fullscreen has no bottom bar, so a floating FAB opens a floating
+         toolbar (keyboard / back / reload / tabs / exit fullscreen). -->
+    <button id="fsFab" class="fs-fab" type="button" title="全屏工具栏" aria-label="全屏工具栏">
+      <svg class="ic"><use href="#i-menu"/></svg>
+    </button>
+    <div id="fsBar" class="fs-bar" hidden>
+      <button type="button" data-fs="keyboard"><svg class="ic"><use href="#i-keyboard"/></svg><span>键盘</span></button>
+      <button type="button" data-fs="copy"><svg class="ic"><use href="#i-copy"/></svg><span>复制选中</span></button>
+      <button type="button" data-fs="mode"><svg class="ic"><use href="#i-mouse"/></svg><span id="fsModeLabel">鼠标模式</span></button>
+      <button type="button" data-fs="back"><svg class="ic"><use href="#i-back"/></svg><span>后退</span></button>
+      <button type="button" data-fs="reload"><svg class="ic"><use href="#i-reload"/></svg><span>刷新</span></button>
+      <button type="button" data-fs="tabs"><svg class="ic"><use href="#i-tabs"/></svg><span>标签</span></button>
+      <button type="button" data-fs="exit"><svg class="ic"><use href="#i-close"/></svg><span>退出全屏</span></button>
+    </div>
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <span id="loadingText">正在连接 B 端…</span>
+    </div>
+    <div id="connBadge" class="conn-badge">未连接</div>
+    <input id="kbd" class="kbd" type="text" autocomplete="off" autocorrect="off"
+           autocapitalize="off" spellcheck="false" aria-label="键盘输入">
+  </main>
+
+  <!-- WebM/Opus chunks from B are appended to a MediaSource attached here. -->
+  <audio id="remoteAudio" hidden playsinline></audio>
+
+  <nav id="bottom" class="bottom" aria-label="工具栏">
+    <button type="button" data-act="back">
+      <svg class="ic"><use href="#i-back"/></svg><span>后退</span>
+    </button>
+    <button type="button" data-act="forward">
+      <svg class="ic"><use href="#i-forward"/></svg><span>前进</span>
+    </button>
+    <button type="button" data-act="tabs">
+      <span class="badge-wrap"><svg class="ic"><use href="#i-tabs"/></svg><b id="tabCount">1</b></span><span>标签</span>
+    </button>
+    <button type="button" data-act="keyboard">
+      <svg class="ic"><use href="#i-keyboard"/></svg><span>键盘</span>
+    </button>
+    <button type="button" data-act="mode" id="modeBtn" class="active">
+      <svg class="ic"><use href="#i-scroll"/></svg><span id="modeLabel">滚动</span>
+    </button>
+    <button type="button" data-act="copySelection">
+      <svg class="ic"><use href="#i-copy"/></svg><span>复制选中</span>
+    </button>
+    <button type="button" data-act="fullscreen">
+      <svg class="ic"><use href="#i-fullscreen"/></svg><span>全屏</span>
+    </button>
+  </nav>
+
+  <div id="backdrop" class="backdrop"></div>
+
+  <section id="tabsSheet" class="sheet" aria-label="标签页">
+    <div class="grip"></div>
+    <div class="sheet-head">
+      <h2>标签页</h2>
+      <button id="sheetNewTab" class="pill" type="button"><svg class="ic"><use href="#i-plus"/></svg> 新建</button>
+      <button class="icon-btn small sheet-close" type="button" aria-label="收起"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+    <div id="tabsList" class="list"></div>
+    <button class="secondary sheet-collapse" data-sheet-close type="button">收起</button>
+  </section>
+
+  <section id="favSheet" class="sheet" aria-label="收藏夹">
+    <div class="grip"></div>
+    <div class="sheet-head">
+      <h2>收藏夹</h2>
+      <button id="favAddBtn" class="pill" type="button"><svg class="ic"><use href="#i-star"/></svg> 收藏当前页</button>
+      <button class="icon-btn small sheet-close" type="button" aria-label="收起"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+    <div id="favList" class="list"></div>
+    <button class="secondary sheet-collapse" data-sheet-close type="button">收起</button>
+  </section>
+
+  <section id="menuSheet" class="sheet" aria-label="菜单">
+    <div class="grip"></div>
+    <div class="sheet-head"><h2>菜单</h2>
+      <button class="icon-btn small sheet-close" type="button" aria-label="收起"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="menu-list">
+      <button type="button" data-menu="favorites"><svg class="ic"><use href="#i-star"/></svg><span>收藏夹</span><em id="favCount"></em></button>
+      <button type="button" data-menu="download-current"><svg class="ic"><use href="#i-download"/></svg><span>下载当前页面</span></button>
+      <button type="button" data-menu="downloads"><svg class="ic"><use href="#i-download"/></svg><span>下载列表</span><em>新标签页</em></button>
+      <button type="button" data-menu="resources"><svg class="ic"><use href="#i-globe"/></svg><span>资源嗅探</span><em>新标签页</em></button>
+      <button type="button" data-menu="cookies"><svg class="ic"><use href="#i-cookie"/></svg><span>Cookie 管理</span><em>新标签页</em></button>
+      <button type="button" data-menu="clipboard"><svg class="ic"><use href="#i-clipboard"/></svg><span>剪贴板</span><em id="clipMenuInfo"></em></button>
+      <button type="button" data-menu="source"><svg class="ic"><use href="#i-copy"/></svg><span>查看源码</span><em>新标签页</em></button>
+      <button type="button" data-menu="settings"><svg class="ic"><use href="#i-settings"/></svg><span>设置</span></button>
+      <button type="button" data-menu="fullscreen"><svg class="ic"><use href="#i-fullscreen"/></svg><span>全屏模式</span></button>
+      <button type="button" data-menu="ua"><svg class="ic"><use href="#i-globe"/></svg><span>切换 UA（桌面 / 安卓）</span><em id="uaLabel">安卓 UA</em></button>
+      <button type="button" data-menu="reconnect"><svg class="ic"><use href="#i-reload"/></svg><span>重新连接</span></button>
+      <button type="button" data-menu="home"><svg class="ic"><use href="#i-home"/></svg><span>回到主页</span></button>
+      <button type="button" data-menu="close"><svg class="ic"><use href="#i-close"/></svg><span>断开并更换 B 端</span></button>
+    </div>
+    <div class="conn-info">
+      <div><span>连接</span><code id="connInfo">—</code></div>
+      <div><span>版本</span><code>WebHeadless 1.6</code></div>
+      <div><span>提示</span><code>数据只在局域网内传输</code></div>
+    </div>
+    <button class="secondary sheet-collapse" data-sheet-close type="button">收起</button>
+  </section>
+
+  <!-- Phone-side file dialog for browser downloads / uploads. It uses the
+       FileBridge IndexedDB library, so saved files appear in 文件桥 → 本机文件. -->
+  <div id="fileBackdrop" class="backdrop file-backdrop"></div>
+  <section id="fileSheet" class="sheet file-sheet" aria-label="本机文件">
+    <div class="grip"></div>
+    <div class="sheet-head">
+      <h2 id="fileTitle">保存到本机</h2>
+      <button id="fileClose" class="icon-btn small" type="button" aria-label="收起">
+        <svg class="ic"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <div id="fileBody" class="file-body"></div>
+    <div class="file-actions">
+      <button id="fileCancel" class="secondary" type="button">取消</button>
+      <button id="fileOk" class="primary" type="button">保存</button>
+    </div>
+  </section>
+
+  <!-- Settings and its sub-pages. They use the same sheet pattern as the
+       other panels so the tablet WebView does not rely on nested popups. -->
+  <div id="toolBackdrop" class="backdrop tool-backdrop"></div>
+
+  <section id="settingsSheet" class="sheet tool-sheet" aria-label="设置">
+    <div class="grip"></div>
+    <div class="sheet-head">
+      <h2>设置</h2>
+      <button class="icon-btn small tool-close" type="button" aria-label="收起设置">
+        <svg class="ic"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <div class="tool-body">
+      <div class="settings-group">
+        <h3>是否使用 Cookie</h3>
+        <div class="mode-seg" role="group" aria-label="Cookie 模式">
+          <button type="button" class="mode-opt" data-cookie-mode="preserve">保留 Cookie</button>
+          <button type="button" class="mode-opt" data-cookie-mode="nocookie">无 Cookie</button>
+        </div>
+        <p id="cookieModeHint" class="tool-hint">正在读取 Cookie 模式…</p>
+        <button id="setCookies" class="tool-row" type="button">
+          <span class="tr-icon"><svg class="ic"><use href="#i-cookie"/></svg></span>
+          <span class="tr-main">
+            <span class="tr-title">管理 Cookie</span>
+            <span class="tr-sub">在标签页中按网站查看、一键删除或选择具体 Cookie</span>
+          </span>
+          <svg class="ic tr-arrow"><use href="#i-chevron"/></svg>
+        </button>
+      </div>
+
+      <div class="settings-group">
+        <h3>剪贴板</h3>
+        <button id="setClipboard" class="tool-row" type="button">
+          <span class="tr-icon"><svg class="ic"><use href="#i-clipboard"/></svg></span>
+          <span class="tr-main">
+            <span class="tr-title">页面剪贴板</span>
+            <span class="tr-sub">把页面里复制的文字同步后写入这台设备的剪贴板</span>
+          </span>
+          <svg class="ic tr-arrow"><use href="#i-chevron"/></svg>
+        </button>
+      </div>
+
+      <div class="settings-group">
+        <h3>当前页音频</h3>
+        <div class="mode-seg" role="group" aria-label="音频传输">
+          <button type="button" class="mode-opt" data-audio-mode="on">传输音频</button>
+          <button type="button" class="mode-opt active" data-audio-mode="off">不传输</button>
+        </div>
+        <p id="audioHint" class="tool-hint">音频默认关闭。开启后只捕获当前远端页面的 WebAudio 和同源媒体音频；跨域受保护音视频会被浏览器静音，部分网站可能无效。</p>
+      </div>
+
+      <div class="settings-group">
+        <h3>远程画面分辨率</h3>
+        <p class="tool-hint">A 端固定横屏；这里只调整当前设备看到的远端画面大小。宽必须大于高，否则会自动交换。</p>
+        <div class="viewport-fields">
+          <label class="viewport-field">
+            <span>宽</span>
+            <input id="viewportWidth" type="number" inputmode="numeric" min="640" max="3840" step="1" value="1280">
+          </label>
+          <span class="viewport-x">×</span>
+          <label class="viewport-field">
+            <span>高</span>
+            <input id="viewportHeight" type="number" inputmode="numeric" min="360" max="2160" step="1" value="800">
+          </label>
+          <button id="viewportApply" class="pill viewport-apply" type="button">应用</button>
+        </div>
+        <div class="viewport-presets" role="group" aria-label="分辨率预设">
+          <button type="button" class="pill" data-viewport="1024x640">1024×640</button>
+          <button type="button" class="pill" data-viewport="1280x800">1280×800</button>
+          <button type="button" class="pill" data-viewport="1920x1200">1920×1200</button>
+        </div>
+        <p id="viewportHint" class="tool-hint">正在读取当前分辨率…</p>
+      </div>
+      <p class="tool-footnote">WebHeadless 1.6 · A 端原生页面 · 本机缓存 · 当前页音频（有限）</p>
+    </div>
+  </section>
+
+  <section id="clipboardSheet" class="sheet tool-sheet" aria-label="剪贴板">
+    <div class="grip"></div>
+    <div class="sheet-head">
+      <h2>剪贴板</h2>
+      <button class="icon-btn small tool-close" type="button" aria-label="收起">
+        <svg class="ic"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <div class="tool-body">
+      <p class="file-hint">页面里复制文字后会自动出现在这里；也可以直接读取页面选中的文字或正文。确认后点下方按钮写入 A 端剪贴板。</p>
+      <textarea id="clipboardText" class="clipboard-text" readonly
+                placeholder="这里还没有内容。在页面里复制，或点“读取页面正文”。"></textarea>
+      <p id="clipboardMeta" class="file-hint"></p>
+      <div class="clipboard-actions">
+        <button id="clipboardReadSel" class="secondary" type="button">读取选中文字</button>
+        <button id="clipboardReadPage" class="secondary" type="button">读取页面正文</button>
+      </div>
+      <button id="clipboardCopyLocal" class="primary clipboard-copy" type="button">
+        <svg class="ic"><use href="#i-copy"/></svg> 复制到本机剪贴板
+      </button>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <div id="connect" class="connect">
+    <form id="connForm" class="connect-card">
+      <div class="brand"><span>Web</span>Headless</div>
+      <p class="tagline">把 Windows 上的无头浏览器<br>装进你的口袋</p>
+
+      <label class="field">
+        <span>B 端 IP / 主机</span>
+        <input id="connHost" type="text" inputmode="url" autocapitalize="off"
+               autocomplete="off" placeholder="192.168.1.20" required>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>端口</span>
+          <input id="connPort" type="number" inputmode="numeric" value="8090" required>
+        </label>
+        <label class="field">
+          <span>路径</span>
+          <input id="connPath" type="text" value="/" autocomplete="off">
+        </label>
+      </div>
+      <button id="connectBtn" class="primary" type="submit">连接</button>
+      <p id="connError" class="conn-error"></p>
+      <p class="conn-hint">先在 B 端双击 <b>setup.bat</b>，再填入它显示的局域网 IP。<br>默认端口 8090，无需在 B 端打开任何浏览器窗口。</p>
+    </form>
+  </div>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/net.js"></script>
+<script src="js/render.js"></script>
+<script src="js/files.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "project_root": "project",
+  "assets": "assets",
+  "outputs": {
+    "client_server": {
+      "dir": "client-server-release",
+      "client_dir": "client-A",
+      "server_dir": "server"
+    },
+    "project": {
+      "dir": "project-release"
+    },
+    "termux_server": {
+      "dir": "termux-server-release"
+    }
+  },
+  "termux_server": {
+    "root_installer": "install-termux.sh",
+    "projects": [
+      {
+        "project": "WebHeadless",
+        "dir": "WebHeadless",
+        "include": [
+          {"src": "ab/server-B/WebHeadless-Server.pyw"},
+          {"src": "ab/server-B/WebHeadless-server.json"},
+          {"src": "ab/server-B/requirements.txt"},
+          {"src": "ab/server-B/setup-termux.sh"},
+          {"src": "ab/server-B/start-termux.sh"},
+          {"src": "ab/server-B/stop-termux.sh"},
+          {"src": "ab/server-B/internal", "dest": "internal"},
+          {"src": "README.md"}
+        ]
+      },
+      {
+        "project": "simlan",
+        "dir": "simlan",
+        "include": [
+          {"src": "ab/server-B/PhiraHub.pyw"},
+          {"src": "ab/server-B/ws_tunnel.py"},
+          {"src": "ab/server-B/show_ip.py"},
+          {"src": "ab/server-B/config.json"},
+          {"src": "ab/server-B/requirements.txt"},
+          {"src": "ab/server-B/setup-termux.sh"},
+          {"src": "ab/server-B/start-termux.sh"},
+          {"src": "ab/server-B/stop-termux.sh"},
+          {"src": "ab/server-B/status-termux.sh"},
+          {"src": "README.md"},
+          {"src": "ab/server-B/README.md", "dest": "README.server.md"}
+        ]
+      }
+    ]
+  },
+  "sharing": {
+    "dir": "#sharing",
+    "from_a_package": "anovnc-limited",
+    "entry_from": "index.html",
+    "entry_to": "共享屏幕入口.html",
+    "ggb_source": "assets/GeoGebra.ggb",
+    "ggb_to": "GeoGebra入口.ggb"
+  },
+  "projects": [
+    {
+      "id": "filebridge",
+      "title": "FileBridge 文件桥",
+      "readme": "README.md",
+      "a_packages": [
+        {"name": "filebridge", "source": "abc/client-A"}
+      ],
+      "servers": [
+        {"name": "server-B", "source": "abc/server-B"},
+        {"name": "server-C", "source": "abc/server-C"}
+      ],
+      "release": {
+        "name": "filebridge",
+        "clients": [{"name": "client-A", "source": "abc/client-A"}],
+        "servers": [
+          {"name": "server-B", "source": "abc/server-B"},
+          {"name": "server-C", "source": "abc/server-C"}
+        ]
+      },
+      "root_files": []
+    },
+    {
+      "id": "WebHeadless",
+      "title": "WebHeadless 无头浏览器",
+      "readme": "README.md",
+      "a_packages": [
+        {"name": "webheadless", "source": "ab/client-A"}
+      ],
+      "servers": [
+        {"name": "server-B", "source": "ab/server-B"}
+      ],
+      "release": {
+        "name": "WebHeadless",
+        "clients": [{"name": "client-A", "source": "ab/client-A"}],
+        "servers": [{"name": "server-B", "source": "ab/server-B"}]
+      },
+      "root_files": []
+    },
+    {
+      "id": "anovnc",
+      "title": "AnoVNC 远程桌面",
+      "readme": "README.md",
+      "a_packages": [
+        {"name": "anovnc", "source": "ab/client-A"},
+        {"name": "anovnc-limited", "source": "ab/client-A-limited"}
+      ],
+      "servers": [
+        {"name": "server-B", "source": "ab/server-B"}
+      ],
+      "release": {
+        "name": "anovnc",
+        "clients": [
+          {"name": "client-A", "source": "ab/client-A"},
+          {"name": "client-A-limited", "source": "ab/client-A-limited"}
+        ],
+        "servers": [{"name": "server-B", "source": "ab/server-B"}]
+      },
+      "root_files": []
+    },
+    {
+      "id": "no8021",
+      "title": "8021 访问开关",
+      "readme": "README.md",
+      "a_packages": [
+        {"name": "no8021", "source": "ab/client-A"}
+      ],
+      "servers": [
+        {"name": "server-B", "source": "ab/server-B"}
+      ],
+      "release": {
+        "name": "no8021",
+        "clients": [{"name": "client-A", "source": "ab/client-A"}],
+        "servers": [{"name": "server-B", "source": "ab/server-B"}]
+      },
+      "root_files": ["no8021.bat", "on8021.bat"]
+    },
+    {
+      "id": "simlan",
+      "title": "simlan（Phira 局域网版）",
+      "readme": "README.md",
+      "a_packages": [
+        {"name": "simlan", "source": "ab/client-A", "skip_dirs": ["dist"]}
+      ],
+      "servers": [
+        {"name": "server-B", "source": "ab/server-B"}
+      ],
+      "release": {
+        "name": "simlan",
+        "clients": [{"name": "client-A", "source": "ab/client-A"}],
+        "servers": [{"name": "server-B", "source": "ab/server-B"}]
+      },
+      "root_files": []
+    },
+    {
+      "id": "htmlpy-editor",
+      "title": "PyEdit 网页版 Python 编辑器",
+      "readme": "README.md",
+      "a_packages": [
+        {"name": "pyedit", "source": "pyedit"}
+      ],
+      "servers": [],
+      "release": {
+        "name": "htmlpy-editor",
+        "clients": [{"name": "client-A", "source": "pyedit"}],
+        "servers": []
+      },
+      "root_files": []
+    }
+  ]
+}

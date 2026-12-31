@@ -1,0 +1,28 @@
+来自https://github.com/ymz-w/BeakoutCY
+
+
+对于安卓局域网服务器部署
+
+访问192.168.0.1之类更改lan口网段为192.168.40.xx
+修改路由器内网地址不影响正常上网
+
+安装termux, 地址https://github.com/termux/termux-app/releases/latest
+
+执行本包内install-termux.sh
+bash  /.../termux-server-release/install-termux.sh
+...填本包的在安卓设备上的具体位置
+
+等待安装依赖
+
+tsr-start命令开启两个项目的服务器
+tsr-stop停止两个项目的服务器
+
+cy学生机需上传的文件在https://github.com/ymz-w/BeakoutCY/releases/latest 下的 client-server-release.zip 下的client-A目录中
+
+---
+
+阅读更多项目内的文档
+
+使用ai活动更多使用说明
+
+或联系本人获得更多信息

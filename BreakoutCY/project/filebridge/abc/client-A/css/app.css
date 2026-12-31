@@ -1,0 +1,2575 @@
+/* FileBridge A-side UI
+ * Pure local CSS. No CDN, no external fonts, file:// safe.
+ */
+
+:root {
+    --bg: #070a0f;
+    --bg-2: #0b1017;
+    --panel: #11171f;
+    --panel-2: #171f2a;
+    --panel-3: #1d2734;
+    --line: rgba(255, 255, 255, 0.085);
+    --line-strong: rgba(255, 255, 255, 0.16);
+    --text: #e9eef6;
+    --muted: #8a94a7;
+    --muted-2: #5e6879;
+    --accent: #3ddc97;
+    --accent-2: #4c8dff;
+    --accent-soft: rgba(61, 220, 151, 0.14);
+    --danger: #ff5d6c;
+    --warn: #ffbe4d;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto,
+        "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+}
+
+body { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; }
+body.modal-open { overflow: hidden; }
+
+button, input, textarea { font-family: inherit; }
+button { border: 0; background: none; color: inherit; padding: 0; cursor: pointer; }
+textarea { resize: none; }
+
+svg.ic {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: 0 0 auto;
+}
+
+.app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    width: 100%;
+    background:
+        radial-gradient(1100px 500px at 100% -10%, rgba(61, 220, 151, 0.055), transparent 60%),
+        radial-gradient(900px 500px at 0% 0%, rgba(76, 141, 255, 0.07), transparent 55%),
+        var(--bg);
+}
+
+/* ------------------------------------------------------------- app bar */
+/*
+ * Compact top bar.
+ *
+ * The old bar carried a 38px logo plus a two-line title block, which cost a
+ * lot of vertical space on a tablet and pushed the file list down. The header
+ * is now a single line: the logo shrinks, the subtitle is dropped on narrow
+ * screens, and everything tightens up once the list is scrolled (see the
+ * body.scrolled rule below).
+ */
+.appbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: calc(7px + var(--safe-top)) 14px 7px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(19, 26, 36, 0.98), rgba(11, 16, 23, 0.94));
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    z-index: 20;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.logo {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #2ecf8e, #3d7bf0 65%, #5b6cf5);
+    color: #04120c;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: -0.3px;
+    box-shadow: 0 6px 20px rgba(46, 207, 142, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+/* Connection state, sharing the single title line. Deliberately terse (é"未连接")
+   so the header stays one row tall and the editor keeps the rest of the screen. */
+.conn-sub {
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+body.scrolled .appbar {
+    padding-top: calc(4px + var(--safe-top));
+    padding-bottom: 4px;
+}
+body.scrolled .logo { width: 24px; height: 24px; border-radius: 7px; font-size: 11px; }
+
+.appbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: 0 0 auto;
+}
+
+.icon-btn {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    color: var(--muted);
+    transition: background 0.15s ease, color 0.15s ease, transform 0.08s ease;
+}
+
+.icon-btn:active {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    transform: scale(0.94);
+}
+
+.icon-btn.small { width: 34px; height: 34px; }
+.icon-btn.small svg { width: 18px; height: 18px; }
+.icon-btn.ok { color: var(--accent); }
+.icon-btn.active {
+    color: var(--accent);
+    background: rgba(61, 220, 151, 0.14);
+}
+
+/* The old full-width segmented bar was replaced by the icon rail below
+   (.rail), which frees ~46px of vertical space for the editor. */
+
+/* ---------------------------------------------------------------- banner */
+.banner {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    background: linear-gradient(90deg, rgba(76, 141, 255, 0.18), rgba(61, 220, 151, 0.08));
+    border-bottom: 1px solid rgba(76, 141, 255, 0.2);
+    color: #c8d9f5;
+    font-size: 12px;
+}
+
+.banner span { flex: 1 1 auto; min-width: 0; }
+
+.banner button {
+    flex: 0 0 auto;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: rgba(76, 141, 255, 0.9);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* -------------------------------------------------------------- path bar */
+.pathbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(12, 17, 24, 0.72);
+}
+
+.breadcrumbs {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 1px;
+}
+
+.breadcrumbs::-webkit-scrollbar { display: none; }
+
+.crumb {
+    flex: 0 0 auto;
+    max-width: 150px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.crumb:active { background: rgba(255, 255, 255, 0.07); }
+.crumb.current { color: var(--text); font-weight: 600; }
+.crumb.muted { color: var(--muted-2); }
+
+.crumb-sep {
+    flex: 0 0 auto;
+    color: var(--muted-2);
+    font-size: 13px;
+    padding: 0 1px;
+}
+
+.search-row {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(8, 12, 18, 0.9);
+}
+
+.search-row svg { color: var(--muted-2); width: 17px; height: 17px; }
+
+.search-row input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 34px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: 14px;
+}
+
+/* ----------------------------------------------------------------- list */
+.list-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+
+.list {
+    padding: 6px 10px 0;
+}
+
+/* Invisible tail after the last row: lets the list scroll far enough that the
+ * last file can sit at the TOP of the viewport when the user reaches bottom. */
+.list-tail {
+    width: 100%;
+    height: 0;
+    pointer-events: none;
+}
+
+/* Sort bar (inline, expands under the path bar - no floating popup). */
+.sort-bar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(0, 0, 0, 0.22);
+}
+.sort-label {
+    color: var(--muted-2);
+    font-size: 10.5px;
+}
+.sort-group {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.02);
+}
+.sort-group button {
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.2;
+}
+.sort-group button.active {
+    background: #0e639c;
+    color: #fff;
+}
+
+/* Multi-select batch bar (also inline, below the sort bar). */
+.select-bar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(76, 141, 255, 0.08);
+}
+.select-count {
+    color: var(--text);
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+.select-tools,
+.select-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.select-tools button,
+.select-actions button {
+    padding: 4px 9px;
+    border: 1px solid var(--line-strong);
+    border-radius: 7px;
+    background: var(--panel-3, #1d2734);
+    color: var(--text);
+    font-size: 11px;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+.select-tools button:active,
+.select-actions button:active { background: rgba(255, 255, 255, 0.14); }
+.select-actions button.primary { background: #0e639c; border-color: #1177bb; color: #fff; }
+.select-actions button:disabled,
+.select-tools button:disabled { opacity: 0.45; }
+
+.row-check {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 6px;
+    color: #fff;
+    font-size: 14px;
+    line-height: 1;
+    background: rgba(255, 255, 255, 0.02);
+}
+.row.picked {
+    background: rgba(76, 141, 255, 0.14);
+}
+.row.picked .row-check {
+    background: #0e639c;
+    border-color: #1177bb;
+}
+
+.list-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 60px 20px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 62px;
+    padding: 7px 6px 7px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+    border-radius: 12px;
+    transition: background 0.12s ease;
+    cursor: pointer;
+}
+
+.row:active, .row:hover {
+    background: rgba(255, 255, 255, 0.045);
+}
+
+/* Selected row gets a clear accent bar, VSCode-style. */
+.row.selected {
+    background: rgba(76, 141, 255, 0.14);
+    box-shadow: inset 3px 0 0 var(--accent-2, #4c8dff);
+}
+
+/*
+ * ============================================================== VSCode =====
+ * The 本机文件 tab becomes a small editor workbench:
+ *
+ *   [rail] [ explorer ][ editor ]
+ *
+ * The rail and the editor column only exist there; the B 端文件 tab keeps its
+ * original single-column browser, so nothing about the remote flow changes.
+ */
+
+/* ------------------------------------------------------------- activity bar */
+/*
+ * A narrow vertical strip of ICONS on the far left, exactly like the VSCode
+ * activity bar. It replaces the old full-width text segmented control, which
+ * cost a whole row of height on a screen where vertical space is the scarcest
+ * resource. Icons only - the tooltip/aria-label carries the wording.
+ */
+.rail {
+    flex: 0 0 auto;
+    width: 46px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 0;
+    border-right: 1px solid var(--line);
+    background: rgba(0, 0, 0, 0.32);
+}
+
+.rail-spacer { flex: 1 1 auto; }
+
+.rail-btn {
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-left: 2px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted-2, #5e6879);
+}
+
+.rail-btn .ic { width: 21px; height: 21px; }
+
+.rail-btn.active {
+    color: var(--text);
+    border-left-color: var(--accent);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.rail-btn:active { background: rgba(255, 255, 255, 0.1); }
+
+/* -------------------------------------------------------------- workbench */
+.workbench {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+}
+
+.explorer {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/*
+ * The list is the scroll container.
+ *
+ * It used to rely on a `.list-area` wrapper for `overflow-y: auto`, but that
+ * element was never actually in the markup - so the list was simply clipped by
+ * the explorer and the page could not be scrolled on the tablet at all.
+ * Putting the scroll behaviour on `#list` itself fixes it without an extra
+ * wrapper. `touch-action` is left at the default so momentum scrolling and
+ * tap-vs-scroll gestures keep working.
+ */
+#list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+}
+
+/*
+ * Split view: explorer beside the editor/viewer.
+ *
+ * The selector keys off `body.editing`, NOT `body.vscode.editing`. `vscode` is
+ * only set in the 本机文件 tab, so keying off it meant these rules never applied
+ * in the B 端文件 tab - where the explorer was left to shrink to ~27px beside a
+ * full-width editor, wrapping every file name one character per line.
+ *
+ * Side by side needs real room for two columns, so on phone widths the open
+ * file simply takes the screen; 关闭 in the viewer bar brings the list back.
+ */
+body.editing .explorer {
+    flex: 0 0 40%;
+    min-width: 240px;
+    border-right: 1px solid var(--line);
+}
+
+@media (max-width: 700px) {
+    /* One column only: the open file takes the screen. */
+    body.editing .explorer { display: none; }
+    body.editing .editor { flex: 1 1 100%; }
+}
+
+.editor {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: #1b1b1b;
+    overflow: hidden;
+}
+
+.editor-welcome {
+    margin: auto;
+    padding: 22px 18px;
+    max-width: 380px;
+    text-align: center;
+    color: var(--muted-2, #5e6879);
+    font-size: 12.5px;
+    line-height: 1.75;
+}
+
+.editor-welcome .ew-logo {
+    width: 54px; height: 54px;
+    margin: 0 auto 12px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #4c8dff, #0a4a75);
+    color: #fff; font-weight: 800; font-size: 19px;
+}
+
+.editor-welcome b { display: block; margin-bottom: 5px; color: var(--text); font-size: 15px; }
+.editor-welcome p { margin: 0; }
+
+.editor-text,
+.editor-media {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ------------------------------------------------------- media viewer pane
+ *
+ * Images / video / audio / PDF render here, inside the normal workbench
+ * layout, instead of in the floating preview overlay. The overlay is
+ * `position: fixed`, which the tablet's WebView does not lay out correctly -
+ * the same class of bug that made the delete dialog invisible - so media
+ * opened in it appeared to do nothing at all.
+ */
+.media-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    background: #141414;
+}
+
+.media-body img,
+.media-body video {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 6px;
+    background: #000;
+}
+
+.media-body audio {
+    width: 100%;
+    max-width: 520px;
+}
+
+.media-body .media-note {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.media-body .pdf-page {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto 8px;
+    background: #fff;
+    border-radius: 4px;
+}
+
+.media-body .pdf-host {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.media-body .pdf-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.media-message {
+    padding: 26px 20px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+    text-align: center;
+}
+
+.media-message b { display: block; margin-bottom: 6px; color: var(--text); font-size: 15px; }
+
+/*
+ * Fullscreen for the viewer.
+ *
+ * Applied by pinning the pane to the viewport with top/right/bottom/left
+ * (never the `inset` shorthand). `position: fixed` is only used here when the
+ * user explicitly asks for it; the normal pane is in-flow, which is what makes
+ * media reliably visible on the tablet in the first place.
+ */
+.editor-media.media-fs {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 9999;
+    background: #0b0b0b;
+    padding: 0;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+}
+
+.editor-media.media-fs .media-body {
+    background: #000;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.editor-media.media-fs .editor-bar {
+    position: absolute;
+    top: var(--safe-top);
+    left: 0;
+    right: 0;
+    z-index: 3;
+    border-bottom: 0;
+    background: linear-gradient(180deg, rgba(10, 12, 16, 0.92), rgba(10, 12, 16, 0));
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+/* Tap to reveal the bar, so fullscreen is never a dead end. */
+.editor-media.media-fs.show-bar .editor-bar { opacity: 1; }
+
+.editor-media.media-fs .media-body img,
+.editor-media.media-fs .media-body video {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 0;
+}
+
+.editor-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.editor-path {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-family: "Consolas", "Menlo", monospace;
+}
+
+.editor-meta { color: var(--muted-2, #5e6879); font-size: 10.5px; white-space: nowrap; }
+.editor-spacer { flex: 1 1 auto; }
+
+.mini {
+    padding: 5px 9px;
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    background: var(--panel-3, #1d2734);
+    color: var(--text);
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+
+.mini:active { background: rgba(255, 255, 255, 0.12); }
+.mini.primary { background: #0e639c; border-color: #1177bb; color: #fff; }
+
+/*
+ * Text editor: the textarea is transparent and scrolls on top of #editorPaper,
+ * a solid block that covers exactly the document's lines. The wrapper behind
+ * it is pure black, so blank lines inside the document keep the normal editor
+ * background while the empty space below the last line (used to let the last
+ * line scroll to the top) is truly black.
+ */
+.editor-body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    background: #000;
+}
+
+.editor-paper {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 0;
+    background: #1b1b1b;
+    pointer-events: none;
+    will-change: transform;
+}
+
+.editor-area {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    padding: 10px 12px calc(12px + var(--safe-bottom));
+    border: 0;
+    background: transparent;
+    color: #d4d4d4;
+    font-family: "Consolas", "Menlo", "DejaVu Sans Mono", monospace;
+    font-size: 13.5px;
+    line-height: 1.6;
+    resize: none;
+    outline: 0;
+    tab-size: 4;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+.editor-area::-webkit-scrollbar { display: none; }
+
+/* ------------------------------------------------------ editor full screen
+ *
+ * The text editor previously had no way to use the whole screen: on a tablet
+ * the on-screen keyboard plus the header left only a few lines visible. This
+ * mirrors the media viewer's approach - a CSS class that pins the pane over
+ * the app, with the real Fullscreen API requested on top when available and
+ * silently skipped when the WebView refuses it.
+ */
+.editor-text.editor-fs {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    background: #1b1b1b;
+}
+
+.editor-text.editor-fs .editor-area {
+    font-size: 15px;
+}
+
+/* Fullscreen ignores the safe area for the bar, so keep it clear of the notch. */
+.editor-text.editor-fs .editor-bar {
+    padding-top: calc(6px + var(--safe-top));
+}
+
+/* Open-editor tabs (a single tab today, but styled as a strip). */
+.tabs {
+    flex: 0 0 auto;
+    display: flex;
+    overflow-x: auto;
+    background: rgba(0, 0, 0, 0.3);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar { display: none; }
+
+.tab-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 11px;
+    border: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    border-top: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.tab-item.active {
+    background: #1b1b1b;
+    color: var(--text);
+    border-top-color: var(--accent-2, #4c8dff);
+}
+
+.tab-item .dirty { color: var(--warn, #ffbe4d); }
+.tab-item .x { color: var(--muted-2, #5e6879); font-size: 14px; padding: 0 2px; }
+
+/* --------------------------------------------- explorer density (VSCode) */
+body.vscode .row {
+    min-height: 46px;
+    gap: 9px;
+    padding: 4px 6px 4px 8px;
+    border-bottom-color: rgba(255, 255, 255, 0.035);
+    border-radius: 6px;
+    font-family: "Consolas", "Menlo", "DejaVu Sans Mono",
+        "Microsoft YaHei", monospace;
+}
+
+body.vscode .row-name { font-size: 13px; }
+body.vscode .row-meta { font-size: 10.5px; letter-spacing: 0.2px; }
+
+body.vscode .file-ico {
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+    background: transparent !important;
+}
+
+body.vscode .file-ico.folder { color: #dcb67a; }
+body.vscode .file-ico svg { width: 17px; height: 17px; }
+body.vscode .file-ext { font-size: 9.5px; font-weight: 700; letter-spacing: 0.3px; }
+
+body.vscode .breadcrumbs .crumb {
+    font-family: "Consolas", "Menlo", monospace;
+    font-size: 11.5px;
+}
+
+body.vscode .pathbar {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    background: rgba(0, 0, 0, 0.22);
+}
+
+/* The editor column needs the room, so the floating FAB steps aside. */
+body.vscode.editing .fab-wrap { display: none; }
+
+/*
+ * NOTE: there used to be an `explorer { flex: 0 0 30% }` rule here. It came
+ * AFTER the <=700px "single column" rule, so it won and re-showed a ~120px
+ * explorer on phone widths - narrow enough that file names wrapped one
+ * character per line. The single-column behaviour above is what we want, so
+ * this only hides the metadata now.
+ */
+@media (max-width: 560px) {
+    .editor-meta { display: none; }
+}
+
+/* ---------------------------------------------- inline row operations ---
+ * Replaces the old rename/delete popups. Rendered directly beneath the row
+ * it acts on; wraps so every control stays reachable on a narrow screen. */
+.row-ops {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 6px 8px 8px;
+    padding: 9px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: #101720;
+}
+
+.ops-label {
+    flex: 0 0 auto;
+    color: var(--muted);
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+.ops-input {
+    flex: 1 1 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 0 11px;
+    border: 1px solid var(--accent-2, #4c8dff);
+    border-radius: 10px;
+    background: rgba(4, 7, 12, 0.7);
+    color: var(--text);
+    font-size: 16px; /* >=16px keeps mobile browsers from zooming in */
+    outline: 0;
+}
+
+.ops-msg {
+    flex: 1 1 100%;
+    color: #ffc4ca;
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.ops-btn {
+    flex: 0 0 auto;
+    padding: 9px 13px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--panel-2, #171f2a);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.ops-btn:active { background: rgba(255, 255, 255, 0.1); }
+
+.ops-btn.primary {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--accent, #3ddc97), #23a06a);
+    color: #05261a;
+}
+
+.ops-btn.danger {
+    border-color: rgba(255, 93, 108, 0.45);
+    color: #ffb3ba;
+}
+
+.ops-btn.danger:active { background: rgba(255, 93, 108, 0.2); }
+
+/* Name-clash prompt for imports/uploads. Inline like every other confirm in
+ * this app, so it works on the tablet where fixed-position modals do not. */
+.row-ops.conflict {
+    margin: 8px 8px 10px;
+    border-color: rgba(255, 190, 77, 0.45);
+    background: #1a1508;
+}
+
+.row-ops.conflict .ops-msg {
+    color: #ffe0a3;
+}
+
+.ops-btn.is-disabled,
+.ops-btn:disabled {
+    opacity: 0.45;
+}
+
+/* Inline "move to" destination picker: a path line plus the folders that
+ * can be opened. Kept in normal flow under the row -- no popup, no
+ * positioning, so nothing can fail to paint on the tablet WebView. */
+.ops-path {
+    flex: 1 1 100%;
+    min-width: 0;
+    padding: 7px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    background: rgba(4, 7, 12, 0.7);
+    color: var(--text);
+    font-size: 13px;
+    word-break: break-all;
+}
+
+.ops-dirs {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 168px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.ops-dir {
+    flex: 0 1 auto;
+    max-width: 100%;
+    padding: 7px 11px;
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    font-size: 12.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ops-dir:active { background: rgba(255, 255, 255, 0.13); }
+
+.ops-hint {
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.file-ico {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.055);
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    overflow: hidden;
+}
+
+.file-ico svg { width: 22px; height: 22px; }
+
+.file-ico.folder {
+    background: linear-gradient(180deg, rgba(255, 190, 77, 0.22), rgba(255, 190, 77, 0.09));
+    color: #ffcf72;
+}
+
+.file-ico.drive {
+    background: linear-gradient(180deg, rgba(76, 141, 255, 0.22), rgba(76, 141, 255, 0.08));
+    color: #8db4ff;
+}
+
+.file-ico.ft-pdf { background: rgba(255, 93, 108, 0.16); color: #ff8d97; }
+.file-ico.ft-doc { background: rgba(76, 141, 255, 0.16); color: #8db4ff; }
+.file-ico.ft-xls { background: rgba(47, 191, 113, 0.16); color: #6fe0a4; }
+.file-ico.ft-ppt { background: rgba(255, 159, 67, 0.16); color: #ffb877; }
+.file-ico.ft-img { background: rgba(176, 124, 255, 0.16); color: #c9a5ff; }
+.file-ico.ft-vid { background: rgba(255, 107, 157, 0.16); color: #ff9dbe; }
+.file-ico.ft-aud { background: rgba(34, 211, 238, 0.14); color: #7de7f5; }
+.file-ico.ft-zip { background: rgba(201, 162, 39, 0.16); color: #e6c463; }
+.file-ico.ft-txt { background: rgba(154, 167, 189, 0.14); color: #b7c2d6; }
+.file-ico.ft-code { background: rgba(90, 209, 200, 0.14); color: #7fe3db; }
+.file-ico.ft-file { background: rgba(255, 255, 255, 0.06); color: var(--muted); }
+
+.file-ext {
+    font-size: 9.5px;
+    line-height: 1;
+    letter-spacing: 0.4px;
+}
+
+/*
+ * Row layout: [icon] [name ......] [size/time] [actions]
+ *
+ * The metadata used to sit under the name in a second line, which wasted
+ * vertical space and left the right half of a wide tablet row empty. It is now
+ * its own column at the right, before the action buttons, so scanning a
+ * directory reads left-to-right like a desktop file manager.
+ */
+.row-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+}
+
+/*
+ * Names break at a sensible minimum rather than one character per line.
+ * `overflow-wrap: anywhere` would let a narrow column shred "桌面" into a
+ * vertical stack, which is what made the list unreadable at phone widths.
+ */
+.row-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.3;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+
+.row-meta {
+    flex: 0 0 auto;
+    max-width: 46%;
+    color: var(--muted-2);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: right;
+}
+
+/* On narrow phones there is no room for a second column: fall back to
+   stacking the metadata under the name, as before. */
+@media (max-width: 560px) {
+    .row-main { flex-direction: column; align-items: stretch; gap: 3px; }
+    .row-meta { max-width: 100%; text-align: left; font-size: 10.5px; }
+}
+
+.row-actions {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+}
+
+.row-btn {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    color: var(--muted-2);
+    transition: background 0.12s ease, color 0.12s ease;
+}
+
+.row-btn svg { width: 17px; height: 17px; }
+.row-btn:active { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+.row-btn.more { color: var(--muted); }
+
+/* ---------------------------------------------------------------- empty */
+.empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 58px 28px;
+    color: var(--muted);
+}
+
+.empty-icon {
+    width: 66px;
+    height: 66px;
+    display: grid;
+    place-items: center;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line);
+    color: var(--muted-2);
+    margin-bottom: 14px;
+}
+
+.empty-icon svg { width: 30px; height: 30px; }
+
+.empty h3 {
+    margin: 0 0 6px;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.empty p {
+    margin: 0 0 16px;
+    max-width: 320px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ fab */
+.fab-wrap {
+    position: fixed;
+    right: 16px;
+    bottom: calc(18px + var(--safe-bottom));
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.fab {
+    width: 54px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+    border-radius: 17px;
+    background: linear-gradient(135deg, #38d496, #3d8ef0);
+    color: #04130d;
+    box-shadow: 0 12px 30px rgba(56, 212, 150, 0.28), 0 2px 0 rgba(255, 255, 255, 0.25) inset;
+    transition: transform 0.1s ease;
+}
+
+.fab svg { width: 24px; height: 24px; stroke-width: 2.4; }
+.fab:active { transform: scale(0.94); }
+
+.fab-menu {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: rgba(20, 27, 37, 0.96);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+}
+
+.fab-menu button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 9px;
+    color: #d4deee;
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+.fab-menu button:active { background: rgba(255, 255, 255, 0.07); }
+.fab-menu button svg { width: 16px; height: 16px; color: var(--accent); }
+
+/* --------------------------------------------------------------- sheets */
+.backdrop {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    background: rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.22s ease, visibility 0.22s ease;
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+}
+
+.backdrop.open { opacity: 1; visibility: visible; }
+
+.sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    max-height: 78vh;
+    padding: 7px 16px calc(18px + var(--safe-bottom));
+    border-radius: 22px 22px 0 0;
+    border-top: 1px solid var(--line-strong);
+    background: linear-gradient(180deg, #171f2a, #0f151d);
+    box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.55);
+    transform: translateY(105%);
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    overscroll-behavior: contain;
+}
+
+.sheet.open { transform: translateY(0); }
+
+.grip {
+    width: 40px;
+    height: 4px;
+    margin: 0 auto 10px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.18);
+    flex: 0 0 auto;
+}
+
+.sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 9px;
+    flex: 0 0 auto;
+}
+
+.sheet-head h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: 0.2px;
+}
+
+.sheet-title {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+
+.action-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.action-item {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    height: 50px;
+    padding: 0 10px;
+    border-radius: 11px;
+    color: #d6e0ee;
+    font-size: 14px;
+    text-align: left;
+}
+
+.action-item:active { background: rgba(255, 255, 255, 0.07); }
+.action-item svg { width: 19px; height: 19px; color: var(--muted); }
+.action-item.danger { color: #ff9aa3; }
+.action-item.danger svg { color: #ff7b86; }
+
+/* --------------------------------------------------------------- fields */
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+    flex: 0 0 auto;
+}
+
+.field > span {
+    color: var(--muted);
+    font-size: 11.5px;
+    letter-spacing: 0.3px;
+}
+
+.field input {
+    width: 100%;
+    height: 46px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    outline: 0;
+    background: rgba(4, 7, 12, 0.62);
+    color: var(--text);
+    font-size: 16px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.field input:focus {
+    border-color: rgba(61, 220, 151, 0.6);
+    box-shadow: 0 0 0 3px rgba(61, 220, 151, 0.12);
+}
+
+.field input::placeholder { color: var(--muted-2); }
+
+.btn-row {
+    display: flex;
+    gap: 9px;
+    flex: 0 0 auto;
+}
+
+.primary, .secondary {
+    flex: 1 1 0;
+    height: 45px;
+    border-radius: 11px;
+    font-size: 13.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.primary {
+    background: linear-gradient(100deg, #2fcf90, #3c8bef);
+    color: #04130d;
+    box-shadow: 0 8px 22px rgba(47, 207, 144, 0.2);
+}
+
+.secondary {
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.04);
+    color: #c3d0e3;
+}
+
+.primary:active, .secondary:active { transform: scale(0.98); filter: brightness(0.95); }
+
+.primary.small, .secondary.small {
+    flex: 0 0 auto;
+    height: 38px;
+    padding: 0 16px;
+    font-size: 12.5px;
+}
+
+.status-line {
+    min-height: 18px;
+    margin: 9px 0 0;
+    color: var(--accent);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.status-line.bad { color: #ff9aa3; }
+
+.info-box {
+    margin-top: 12px;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.info-box div {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+}
+
+.info-box span {
+    flex: 0 0 56px;
+    color: var(--muted-2);
+    font-size: 11px;
+}
+
+.info-box code {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #aab9d2;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 11px;
+}
+
+.hint {
+    margin: 12px 0 0;
+    color: var(--muted-2);
+    font-size: 11px;
+    line-height: 1.65;
+}
+
+/* ------------------------------------------------------------ clipboard */
+.clip-text {
+    width: 100%;
+    height: 170px;
+    flex: 0 0 auto;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    outline: 0;
+    background: rgba(4, 7, 12, 0.62);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.clip-text:focus {
+    border-color: rgba(61, 220, 151, 0.55);
+    box-shadow: 0 0 0 3px rgba(61, 220, 151, 0.1);
+}
+
+.clip-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 11px;
+    flex: 0 0 auto;
+}
+
+.clip-grid button { height: 42px; font-size: 12.5px; }
+.clip-grid button svg { width: 16px; height: 16px; }
+
+.switch-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 13px;
+    color: var(--muted);
+    font-size: 12px;
+    flex: 0 0 auto;
+}
+
+.switch-row input {
+    appearance: none;
+    width: 40px;
+    height: 23px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.12);
+    position: relative;
+    transition: background 0.18s ease;
+    cursor: pointer;
+}
+
+.switch-row input::after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.18s ease;
+}
+
+.switch-row input:checked { background: var(--accent); }
+.switch-row input:checked::after { transform: translateX(17px); }
+
+/* ---------------------------------------------------------------- modal */
+/*
+ * Kept on display:flex permanently and toggled with opacity/visibility, the
+ * same technique the action sheet uses.  Switching display:none <-> flex (the
+ * previous approach) is unreliable in the restricted WebView on device A: the
+ * element was laid out but never painted, so the rename dialog looked like it
+ * never appeared while the action sheet worked fine.
+ *
+ * The backdrop-filter is dropped as well - it forces a compositing layer that
+ * some Android WebViews fail to invalidate on show, which is the second half
+ * of the same "invisible dialog" symptom.
+ */
+.modal {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 22px;
+    background: rgba(0, 0, 0, 0.6);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.16s ease, visibility 0.16s ease;
+}
+
+.modal.open {
+    opacity: 1;
+    visibility: visible;
+}
+
+.modal-card {
+    width: min(360px, 100%);
+    padding: 20px;
+    border: 1px solid var(--line-strong);
+    border-radius: 18px;
+    background: #171f2a;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+    /* own layer so the card paints immediately on show */
+    transform: translateZ(0);
+}
+
+.modal-card h3 {
+    margin: 0 0 13px;
+    font-size: 16px;
+    font-weight: 650;
+}
+
+.modal-card input {
+    width: 100%;
+    height: 46px;
+    margin-bottom: 14px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    outline: 0;
+    background: rgba(4, 7, 12, 0.65);
+    color: var(--text);
+    font-size: 16px;
+}
+
+.modal-card input:focus {
+    border-color: rgba(61, 220, 151, 0.6);
+}
+
+/* -------------------------------------------------------------- preview */
+.preview-modal {
+    padding: 0;
+    background: #0a0e14;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    align-items: stretch;
+    justify-content: stretch;
+    flex-direction: column;
+}
+
+.preview-modal.open { display: flex; flex-direction: column; }
+
+.preview-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: calc(9px + var(--safe-top)) 12px 9px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #161e28, #10161e);
+}
+
+.preview-title-wrap { flex: 1 1 auto; min-width: 0; }
+
+.preview-title-wrap h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.preview-title-wrap p {
+    margin: 2px 0 0;
+    color: var(--muted-2);
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.preview-actions {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 1px;
+}
+
+.preview-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 0 calc(20px + var(--safe-bottom));
+}
+
+.preview-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 45vh;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.preview-message {
+    max-width: 460px;
+    margin: 12vh auto 0;
+    padding: 0 26px;
+    text-align: center;
+    color: var(--muted);
+}
+
+.preview-message-icon {
+    width: 62px;
+    height: 62px;
+    margin: 0 auto 14px;
+    display: grid;
+    place-items: center;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--line);
+    color: var(--warn);
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.preview-message h3 { margin: 0 0 7px; color: var(--text); font-size: 16px; }
+.preview-message p { margin: 0 0 16px; font-size: 13px; line-height: 1.6; }
+
+.preview-image {
+    display: block;
+    max-width: calc(100% - 28px);
+    max-height: calc(100vh - 130px);
+    margin: 16px auto;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+    background: #fff;
+}
+
+.media-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Audio elements have no intrinsic width; without an explicit width the
+     * flex item collapses to 0px and the player is invisible (only the grey
+     * media-body shows). Images/video stay centred because of justify-content. */
+    width: 100%;
+    min-height: 60vh;
+    padding: 20px;
+}
+
+.preview-media {
+    width: 100%;
+    max-width: 900px;
+    max-height: calc(100vh - 160px);
+    border-radius: 10px;
+    background: #000;
+}
+
+/* --------------------------------------------------------- fullscreen mode
+ *
+ * Two paths, applied together: the CSS "fill the viewport" mode always works
+ * (and is what the tablet can rely on), and the real Fullscreen API is used as
+ * an upgrade when the browser grants it. The sheet header stays visible in CSS
+ * mode so there is always a way back out.
+ */
+.preview-modal.fs-css {
+    position: fixed;
+    top: 0; right: 0; bottom: 0; left: 0;
+    z-index: 9999;
+}
+
+.preview-modal.fs-css .preview-head {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.22s ease;
+    background: linear-gradient(180deg, rgba(10, 14, 20, 0.94), rgba(10, 14, 20, 0));
+    border-bottom: 0;
+}
+
+/* Tap anywhere to reveal the header, so full screen is not a trap. */
+.preview-modal.fs-css.show-head .preview-head { opacity: 1; }
+
+.preview-modal.fs-css .preview-body {
+    padding: 0;
+    overflow: hidden;
+}
+
+.preview-modal.fs-css .media-wrap {
+    min-height: 0;
+    height: 100%;
+    padding: 0;
+}
+
+.preview-modal.fs-css .preview-media {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: 100%;
+    border-radius: 0;
+    object-fit: contain;
+}
+
+.preview-modal.fs-css .preview-image {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    margin: 0;
+    border-radius: 0;
+}
+
+.preview-modal.fs-css .image-viewport {
+    height: 100%;
+    padding: 0;
+}
+
+.text-view {
+    margin: 0;
+    padding: 16px 16px 0;
+    background: #1b1b1b;
+    color: #d8e1ef;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-break: break-word;
+    tab-size: 4;
+}
+
+.text-view-wrap {
+    min-height: 100%;
+    background: #000;
+}
+
+/* Empty tail: lets the last text line scroll to the top; it has no characters,
+ * so it stays pure black while the real lines above keep the editor colour. */
+.text-view-tail {
+    height: 0;
+    background: #000;
+}
+
+.media-body.text-mode {
+    display: block;
+    padding: 0;
+    background: #000;
+}
+
+#previewBody.text-mode {
+    padding: 0;
+    background: #000;
+}
+
+.text-editor {
+    display: block;
+    width: 100%;
+    height: calc(100vh - 118px - var(--safe-top));
+    padding: 15px;
+    border: 0;
+    outline: 0;
+    background: #0d1218;
+    color: #dbe5f3;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    tab-size: 4;
+}
+
+.doc-body {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 22px 20px;
+    color: #dce5f2;
+    font-size: 14px;
+    line-height: 1.75;
+}
+
+.doc-body h1, .doc-body h2, .doc-body h3 { color: #fff; line-height: 1.35; }
+.doc-body img { max-width: 100%; height: auto; border-radius: 6px; }
+.doc-body table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.doc-body td, .doc-body th { border: 1px solid rgba(255, 255, 255, 0.14); padding: 6px 8px; }
+.doc-body p { margin: 0.6em 0; }
+
+.sheet-wrap { padding: 12px; }
+
+.sheet-section { margin-bottom: 20px; }
+
+.sheet-title {
+    margin: 0 0 8px;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.table-scroll {
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: transparent;
+    max-height: 60vh;
+}
+
+.sheet-table {
+    border-collapse: collapse;
+    background: #fff;
+    font-size: 12px;
+    color: #1b2430;
+    white-space: nowrap;
+}
+
+.sheet-table td, .sheet-table th {
+    border: 1px solid #cfd6e0;
+    padding: 5px 8px;
+    min-width: 40px;
+}
+
+.sheet-table th { background: #eef2f7; font-weight: 600; }
+
+.pdf-wrap { padding: 10px 10px 30px; }
+
+.pdf-page-box {
+    position: relative;
+    margin: 10px auto;
+    max-width: 900px;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 6px 26px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+}
+
+.pdf-page {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.pdf-page-no {
+    position: absolute;
+    right: 8px;
+    bottom: 6px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.42);
+    color: #fff;
+    font-size: 10px;
+}
+
+.preview-note {
+    margin: 8px 14px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: rgba(76, 141, 255, 0.1);
+    border: 1px solid rgba(76, 141, 255, 0.18);
+    color: #a9c4ea;
+    font-size: 11.5px;
+    line-height: 1.5;
+}
+
+.ppt-wrap { padding: 12px 12px 30px; }
+
+.ppt-slide {
+    position: relative;
+    margin: 0 auto 14px;
+    max-width: 760px;
+    padding: 18px 18px 18px 46px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.ppt-num {
+    position: absolute;
+    left: 12px;
+    top: 16px;
+    color: var(--muted-2);
+    font-size: 10px;
+    writing-mode: vertical-rl;
+    letter-spacing: 1px;
+}
+
+.ppt-text p {
+    margin: 0 0 8px;
+    color: #dbe5f2;
+    font-size: 13.5px;
+    line-height: 1.55;
+}
+
+.ppt-gallery { max-width: 760px; margin: 18px auto 0; }
+.ppt-gallery h3 { color: var(--muted); font-size: 12px; font-weight: 600; }
+.ppt-image {
+    display: inline-block;
+    max-width: 46%;
+    max-height: 170px;
+    margin: 4px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    object-fit: contain;
+    background: #fff;
+}
+
+.muted { color: var(--muted-2); }
+
+/* ------------------------------------------------------------- progress */
+.progress-overlay {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 110;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(4, 7, 11, 0.66);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+}
+
+.progress-card {
+    width: min(340px, 100%);
+    padding: 20px;
+    border: 1px solid var(--line-strong);
+    border-radius: 18px;
+    background: #161e28;
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.6);
+    text-align: center;
+}
+
+.progress-card .spinner { margin: 4px auto 13px; }
+
+.progress-card h3 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.progress-track {
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.09);
+    overflow: hidden;
+}
+
+.progress-track span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width 0.15s ease;
+}
+
+.progress-card p {
+    margin: 9px 0 0;
+    color: var(--muted);
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ---------------------------------------------------------------- toast */
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(84px + var(--safe-bottom));
+    z-index: 120;
+    max-width: 82vw;
+    padding: 10px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(20, 28, 38, 0.97);
+    color: var(--text);
+    font-size: 12.5px;
+    line-height: 1.45;
+    text-align: center;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transform: translate(-50%, 10px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.bad { border-color: rgba(255, 93, 108, 0.4); color: #ffc0c5; }
+
+/* -------------------------------------------------------------- spinner */
+.spinner {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(255, 255, 255, 0.12);
+    border-top-color: var(--accent);
+    border-right-color: var(--accent-2);
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ------------------------------------------------------------ desktop */
+@media (min-width: 900px) {
+    .appbar, .segbar, .pathbar, .search-row, .banner {
+        padding-left: max(14px, calc(50vw - 500px));
+        padding-right: max(14px, calc(50vw - 500px));
+    }
+    .list { max-width: none; margin: 0; }
+    .empty { max-width: none; margin: 0; }
+    .row { min-height: 58px; }
+    .fab-wrap { right: max(20px, calc(50vw - 520px)); }
+    .sheet {
+        left: 50%;
+        width: min(560px, 100%);
+        transform: translate(-50%, 105%);
+    }
+    .sheet.open { transform: translate(-50%, 0); }
+    .modal-card { width: 380px; }
+}
+
+.confirm-text {
+    margin: 0 0 16px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.65;
+    word-break: break-word;
+}
+
+.danger-btn {
+    background: linear-gradient(100deg, #ff6b78, #e0475a);
+    color: #fff;
+    box-shadow: 0 8px 22px rgba(224, 71, 90, 0.24);
+}
+
+/* Image preview zoom */
+.image-viewport {
+    position: relative;
+    height: calc(100vh - 112px - var(--safe-top));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    touch-action: none;
+    background: #05070b;
+}
+
+.image-viewport .preview-image {
+    max-width: calc(100% - 20px);
+    max-height: calc(100% - 20px);
+    margin: 0;
+    border-radius: 6px;
+    transform-origin: center center;
+    will-change: transform;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+}
+
+/* Non-modal download queue */
+.download-panel {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(82px + var(--safe-bottom));
+    z-index: 48;
+    max-width: 380px;
+    margin: 0 auto;
+    padding: 10px 12px 11px;
+    border: 1px solid var(--line-strong);
+    border-radius: 13px;
+    background: rgba(20, 27, 37, 0.96);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+}
+
+.dl-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.dl-top b { color: var(--text); font-size: 12px; }
+.dl-top span { margin-left: auto; }
+.dl-top button {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    color: var(--muted);
+    font-size: 15px;
+}
+.dl-top button:active { background: rgba(255, 255, 255, 0.08); }
+
+.dl-name {
+    margin-top: 5px;
+    color: #dce6f4;
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dl-track {
+    height: 4px;
+    margin-top: 7px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.09);
+    overflow: hidden;
+}
+
+.dl-track span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width 0.15s ease;
+}
+
+.dl-sub {
+    margin-top: 5px;
+    color: var(--muted-2);
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Tablet layout */
+@media (min-width: 700px) {
+    body { background: #05080c; }
+    .app {
+        max-width: 1100px;
+        margin: 0 auto;
+        box-shadow: 0 0 0 1px var(--line), 0 24px 80px rgba(0, 0, 0, 0.5);
+    }
+    .appbar { padding-left: 20px; padding-right: 20px; }
+    .segbar, .pathbar, .search-row, .banner { padding-left: 20px; padding-right: 20px; }
+    /*
+     * Keep the file list left-aligned and full width.
+     *
+     * It used to be capped at 1000px and centred with `margin: 0 auto`, which
+     * on a tablet left wide empty gutters on both sides and made the list look
+     * cramped in the middle. The rows now use the whole pane, and the metadata
+     * column sits at the right edge instead of under the name.
+     */
+    .list { max-width: none; margin: 0; padding-bottom: 0; }
+    .sheet {
+        left: 50%;
+        right: auto;
+        width: min(620px, 100%);
+        transform: translate(-50%, 105%);
+    }
+    .sheet.open { transform: translate(-50%, 0); }
+    .fab-wrap { right: max(24px, calc(50vw - 540px)); }
+    .row { min-height: 58px; }
+}
+
+@media (max-width: 360px) {
+    .brand-text h1 { font-size: 16px; }
+    .row { gap: 9px; }
+    .row-actions { gap: 0; }
+    .row-btn { width: 31px; }
+    .clip-grid { grid-template-columns: 1fr; }
+}
+
+/* ============================================================ 2026-12 更新
+ * 1) 路径字符串模式（三端通用）
+ * 2) 设备存储首页收藏
+ * 3) 下载取消
+ * 4) 统一预览：Office / HTML / 图片旋转
+ */
+.path-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid rgba(76, 141, 255, 0.45);
+    border-radius: 8px;
+    outline: 0;
+    background: #0b1119;
+    color: var(--text);
+    font-size: 12.5px;
+    font-family: ui-monospace, Consolas, "Courier New", monospace;
+}
+.path-input:focus { border-color: var(--accent); }
+
+.favs {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 10px 6px;
+    border-bottom: 1px solid var(--line);
+}
+.fav-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    height: 30px;
+    padding: 0 4px 0 9px;
+    border: 1px solid rgba(255, 199, 92, 0.28);
+    border-radius: 999px;
+    background: rgba(255, 199, 92, 0.08);
+    color: #f0d79a;
+    font-size: 11.5px;
+}
+.fav-chip .fav-open {
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: inherit;
+    font-size: inherit;
+}
+.fav-chip .fav-del {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 13px;
+    line-height: 1;
+}
+.fav-chip .fav-del:active { background: rgba(255, 255, 255, 0.12); }
+
+.dl-cancel {
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid rgba(255, 107, 120, 0.4);
+    border-radius: 7px;
+    background: rgba(255, 107, 120, 0.12);
+    color: #ff9aa4;
+    font-size: 11px;
+}
+.dl-cancel:active { background: rgba(255, 107, 120, 0.24); }
+
+.block-btn {
+    display: block;
+    width: calc(100% - 32px);
+    margin: 12px 16px 16px;
+    height: 38px;
+}
+
+/* The unified viewer lives in .media-body, not in the old fixed modal. */
+.media-body .image-viewport { height: 100%; min-height: 260px; }
+.media-body .doc-body { max-width: none; padding: 16px 18px 40px; }
+.media-body .sheet-wrap, .media-body .ppt-wrap, .media-body .pdf-wrap { padding: 10px 10px 40px; }
+.media-body .html-frame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 320px;
+    border: 0;
+    border-radius: 8px;
+    background: #fff;
+}
+.media-body .legacy-text {
+    margin: 0;
+    padding: 16px 18px 40px;
+    color: #dbe5f3;
+    font-family: ui-monospace, Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.media-body .media-loading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 22px;
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+/* The viewer body is a centered flex container; full-page renderers need
+   to stretch instead of shrinking to their content width. */
+.media-body > .doc-body,
+.media-body > .sheet-wrap,
+.media-body > .ppt-wrap,
+.media-body > .pdf-host,
+.media-body > .image-viewport,
+.media-body > .html-frame,
+.media-body > .legacy-text {
+    width: 100%;
+    align-self: stretch;
+}
+.media-body > .legacy-text { flex: 1 1 auto; }
+
+/* Long sheets (settings) must be scrollable, otherwise the explicit 收起
+   control at the bottom can sit below the viewport on a phone. */
+.sheet {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.sheet > * { flex-shrink: 0; }
+
+/* ------------------------------------------------------------------ *
+ * B / C remote-device switch, per-machine clipboard and B<->C transfer
+ * ------------------------------------------------------------------ */
+
+.device-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 2px 9px 2px 3px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--panel-3);
+    color: var(--text);
+}
+
+.device-btn:active { background: rgba(255, 255, 255, 0.12); }
+
+.device-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    border: 1px solid rgba(61, 220, 151, 0.38);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 750;
+    line-height: 1;
+    flex: 0 0 auto;
+}
+
+.device-badge.c {
+    background: rgba(76, 141, 255, 0.16);
+    border-color: rgba(76, 141, 255, 0.42);
+    color: var(--accent-2);
+}
+
+.device-name {
+    max-width: 86px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11.5px;
+    color: var(--muted);
+}
+
+.device-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 4px 0 10px;
+    overflow-y: auto;
+    max-height: 42vh;
+}
+
+.device-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 8px 9px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text);
+    text-align: left;
+    font: inherit;
+}
+
+.device-row.active {
+    border-color: rgba(61, 220, 151, 0.5);
+    background: var(--accent-soft);
+}
+
+.device-row.pick { cursor: pointer; }
+.device-row.pick:active { background: rgba(255, 255, 255, 0.1); }
+
+.device-row-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.device-row-main b {
+    font-size: 12.5px;
+    font-weight: 620;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.device-row-main small {
+    font-size: 10.5px;
+    color: var(--muted-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.device-row-main small.busy { color: var(--warn); }
+.device-row-main small.bad { color: var(--danger); }
+
+.device-confirm {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+}
+.device-confirm .ops-msg { flex: 1 1 100%; color: var(--muted); font-size: 11px; }
+
+.device-actions {
+    display: flex;
+    gap: 4px;
+    flex: 0 0 auto;
+}
+
+.device-act {
+    padding: 4px 7px;
+    font-size: 10.5px;
+}
+
+.device-act.active {
+    background: #0e639c;
+    border-color: #1177bb;
+    color: #fff;
+}
+
+.device-act:disabled { cursor: default; }
+.device-act.active:disabled { opacity: 1; color: #fff; }
+
+.device-act.danger {
+    color: var(--danger);
+    border-color: rgba(255, 93, 108, 0.35);
+}
+
+.device-add {
+    border-top: 1px solid var(--line);
+    margin-top: 2px;
+    padding-top: 10px;
+}
+
+#deviceSheet,
+#transferSheet { overflow-y: auto; }
+
+.clip-targets {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+    flex: 0 0 auto;
+}
+
+.clip-chip {
+    padding: 5px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--panel-3);
+    color: var(--muted);
+    font-size: 11.5px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.clip-chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #04231a;
+    font-weight: 650;
+}
+
+.xf-from {
+    margin: 0 0 6px;
+    font-size: 12px;
+    color: var(--muted);
+    word-break: break-all;
+}
+
+.xf-progress { margin-top: 10px; }
+
+.xf-progress .status-line { margin-top: 6px; }
+
+@media (max-width: 430px) {
+    .device-name { max-width: 62px; }
+    .device-act { padding: 4px 6px; }
+}
+
+/* While a bottom sheet is open, keep transient toasts at the TOP so they
+ * never cover the sheet's buttons or inputs. */
+body.sheet-open .toast {
+    bottom: auto;
+    top: calc(10px + var(--safe-top));
+    transform: translate(-50%, -10px);
+}
+
+body.sheet-open .toast.show { transform: translate(-50%, 0); }

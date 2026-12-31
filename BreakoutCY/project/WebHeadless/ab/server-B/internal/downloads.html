@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>下载与嗅探 · WebHeadless</title>
+<link rel="stylesheet" href="/internal.css">
+</head>
+<body>
+<div class="page-wrap">
+  <header class="page-head">
+    <div class="page-brand">WebHeadless</div>
+    <nav class="page-nav">
+      <a href="/">主页</a>
+      <a class="active" href="/downloads">下载与嗅探</a>
+      <a href="/cookies">Cookie</a>
+    </nav>
+  </header>
+
+  <div class="page-title-row">
+    <div>
+      <h1>下载与嗅探</h1>
+      <p class="page-sub">下载在 B 端后台执行，可以继续浏览或关闭本浏览器；A 端重新连接后会自动保存到本机文件桥。</p>
+    </div>
+    <div class="page-actions">
+      <button id="refreshBtn" class="btn blue" type="button">刷新</button>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="下载工具">
+    <button class="tab-btn active" type="button" data-tab="downloads">下载列表</button>
+    <button class="tab-btn" type="button" data-tab="resources">资源嗅探</button>
+  </div>
+
+  <div id="notice" class="notice" hidden></div>
+
+  <section id="downloadsPanel" class="panel">
+    <div class="summary">
+      <span id="taskSummary">正在读取下载列表…</span>
+      <span>取消/重新下载/删除记录不会删除 A 端已保存的文件</span>
+    </div>
+    <div id="taskList" class="task-list">
+      <div class="empty">正在读取…</div>
+    </div>
+  </section>
+
+  <section id="resourcesPanel" class="panel" hidden>
+    <div class="summary">
+      <span id="resourceSummary">正在分析当前会话里各标签页加载的资源…</span>
+    </div>
+    <div id="resourceList" class="resource-list">
+      <div class="empty">正在分析…</div>
+    </div>
+  </section>
+</div>
+<script src="/downloads.js"></script>
+</body>
+</html>

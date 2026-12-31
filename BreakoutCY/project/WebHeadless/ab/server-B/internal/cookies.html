@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cookie 管理 · WebHeadless</title>
+<link rel="stylesheet" href="/internal.css">
+</head>
+<body>
+<div class="page-wrap">
+  <header class="page-head">
+    <div class="page-brand">WebHeadless</div>
+    <nav class="page-nav">
+      <a href="/">主页</a>
+      <a href="/downloads">下载与嗅探</a>
+      <a class="active" href="/cookies">Cookie</a>
+    </nav>
+  </header>
+
+  <div class="page-title-row">
+    <div>
+      <h1>Cookie 管理</h1>
+      <p id="cookieSummary" class="page-sub">正在读取当前会话的 Cookie…</p>
+    </div>
+    <div class="page-actions">
+      <button id="cookieRefresh" class="btn blue" type="button">刷新</button>
+      <button id="cookieClearAll" class="btn danger" type="button">清除全部</button>
+    </div>
+  </div>
+
+  <div id="cookieNotice" class="notice" hidden></div>
+
+  <section id="sitesView">
+    <div class="cookie-toolbar">
+      <span class="page-sub">按网站聚合；进入站点可选择具体 Cookie，也可以一键删除整个网站。</span>
+    </div>
+    <div id="siteList" class="site-grid">
+      <div class="empty">正在读取…</div>
+    </div>
+  </section>
+
+  <section id="detailView" hidden>
+    <button id="backBtn" class="back-link" type="button">← 返回站点列表</button>
+    <div class="page-title-row">
+      <div>
+        <h1 id="detailTitle">站点 Cookie</h1>
+        <p id="detailSummary" class="page-sub"></p>
+      </div>
+      <div class="page-actions">
+        <button id="selectAllBtn" class="btn" type="button">全选</button>
+        <button id="deleteSelectedBtn" class="btn danger" type="button">删除所选</button>
+      </div>
+    </div>
+    <div id="detailList" class="detail-list"></div>
+  </section>
+</div>
+<script src="/cookies.js"></script>
+</body>
+</html>

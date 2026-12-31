@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- file:// 下外链不可靠，全部使用相对路径的本地文件，不依赖任何 CDN -->
+<link rel="stylesheet" href="css/app.css">
+<title>A 端 · 8021 访问开关</title>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>8021 访问开关</h1>
+  <div class="sub">本页在 A 端本地打开，通过 WebSocket 控制 B 端是否允许本机访问其 8021 端口。</div>
+
+  <!-- 连接状态 -->
+  <div class="conn">
+    <span class="dot" id="connDot"></span>
+    <span>
+      <span class="conn-text" id="connText">尚未开始连接</span><br>
+      <span class="conn-sub" id="connSub"></span>
+    </span>
+  </div>
+
+  <!-- 提示区：就地显示，不用弹窗 -->
+  <div class="toast err" id="toast" style="display:none"></div>
+
+  <!-- 主状态 -->
+  <div class="card">
+    <div class="card-label">本机访问 B 端 8021 的当前状态</div>
+    <div class="big-state unknown" id="bigState">状态未知</div>
+    <div class="big-note" id="bigNote">需要先连上 B 端才能读到状态。</div>
+    <div style="margin-top:14px">
+      <div class="kv"><span class="k">本机 IP（B 端识别到的）</span><span class="v" id="kvIp">—</span></div>
+      <div class="kv"><span class="k">目标端口</span><span class="v" id="kvPort">8021</span></div>
+      <div class="kv"><span class="k">B 端权限</span><span class="v" id="kvPerm">未知</span></div>
+    </div>
+  </div>
+
+  <!-- 操作：点击后在下方就地展开确认条 -->
+  <div class="actions">
+    <button class="danger" id="btnBlock" disabled>禁止访问</button>
+    <button class="success" id="btnUnblock" disabled>放行</button>
+  </div>
+  <div class="inline-confirm" id="confirm" style="display:none"></div>
+
+  <div class="actions">
+    <button class="ghost" id="btnRefresh">刷新状态</button>
+  </div>
+
+  <!-- 其他 A 端 -->
+  <div class="card">
+    <div class="card-label">B 端记录到的 A 端</div>
+    <div id="peerList"><div class="peer"><span class="k">暂无其他 A 端记录</span></div></div>
+    <div class="hint">
+      同一局域网可以有多个 A 端，各自独立控制自己的放行/禁止状态；
+      A 端换了 IP 之后会被 B 端当作一个新的来源地址。
+    </div>
+  </div>
+
+  <!-- 设置 -->
+  <div class="card settings">
+    <div class="card-label">B 端地址</div>
+    <input id="wsHost" type="text" inputmode="url" placeholder="192.168.40.90" value="192.168.40.90">
+    <div class="actions" style="margin-top:10px;margin-bottom:0">
+      <button class="ghost" id="btnApplyHost">保存并重连</button>
+    </div>
+    <div class="hint">
+      只填 IP 即可，端口固定 8120。改完会自动重连，
+      也可直接填完整地址如 <code>ws://192.168.40.90:8120/</code>。<br>
+      连不上时依次检查：B 端是否已用管理员身份启动、是否同一局域网、地址是否填错。
+    </div>
+  </div>
+
+</div>
+
+<!-- 顺序不能反：传输层 → 业务接口 → 界面 -->
+<script src="js/wstransport.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

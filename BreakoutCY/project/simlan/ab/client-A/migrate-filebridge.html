@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <title>旧曲库迁移到文件桥 · sim-phi × Phira</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c5cff'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/app.css" />
+  <style>
+    body { padding: 0; }
+    .migrate-wrap { max-width: 900px; margin: 0 auto; padding: 22px 16px 48px; }
+    .migrate-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .migrate-head h1 { margin: 0; font-size: 22px; color: #fff; }
+    .migrate-head a { color: #c4b5fd; font-size: 12px; }
+    .migrate-card { padding: 18px; margin-bottom: 16px; }
+    .migrate-card h2 { margin: 0 0 8px; font-size: 15px; color: #fff; }
+    .migrate-card p { margin: 6px 0; font-size: 12.5px; line-height: 1.75; color: var(--muted); }
+    .migrate-card code { color: #c4b5fd; background: rgba(124,92,255,.12); padding: 1px 5px; border-radius: 5px; }
+    .migrate-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .migrate-actions .btn { min-height: 38px; }
+    .migrate-status { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(10,14,22,.65); color: var(--muted); font-size: 12.5px; line-height: 1.65; word-break: break-word; }
+    .migrate-status.busy { color: var(--warn); border-color: rgba(251,191,36,.35); }
+    .migrate-status.ok { color: var(--ok); border-color: rgba(52,211,153,.35); }
+    .migrate-status.err { color: var(--danger); border-color: rgba(248,113,113,.4); }
+    .migrate-progress { height: 7px; margin-top: 10px; border-radius: 5px; background: #0c111a; border: 1px solid var(--line); overflow: hidden; }
+    .migrate-progress > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg,#7c5cff,#22d3ee); transition: width .2s; }
+    .migrate-progress.hidden { display: none; }
+    .migrate-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 11px 2px; border-top: 1px dashed rgba(46,58,82,.65); }
+    .migrate-row:first-child { border-top: 0; }
+    .migrate-row-main { min-width: 0; }
+    .migrate-row-name { font-size: 13px; font-weight: 700; color: #fff; word-break: break-word; }
+    .migrate-row-sub { margin-top: 4px; font-size: 11px; line-height: 1.55; color: var(--dim); word-break: break-word; }
+    .migrate-badge { flex: 0 0 auto; font-size: 11px; padding: 3px 8px; border-radius: 7px; background: #1a2130; color: var(--muted); white-space: nowrap; }
+    .migrate-badge.busy { color: #ffe9a8; background: rgba(251,191,36,.15); }
+    .migrate-badge.ok { color: #052b1f; background: var(--ok); }
+    .migrate-badge.err { color: #2a0808; background: var(--danger); }
+    .migrate-danger { border-color: rgba(248,113,113,.3); }
+    .migrate-wrap .lib-confirm { margin: 12px 0 0; }
+    .migrate-wrap .btn.danger { background: rgba(248,113,113,.85); border-color: rgba(248,113,113,.9); color: #2a0808; }
+    .migrate-wrap .btn.disabled, .migrate-wrap .btn:disabled { opacity: .45; pointer-events: none; }
+    .migrate-empty { padding: 26px 6px; color: var(--muted); font-size: 12.5px; text-align: center; }
+  </style>
+</head>
+<body>
+<div class="migrate-wrap">
+  <div class="migrate-head">
+    <h1>旧曲库 → 文件桥迁移</h1>
+    <a href="index.html">返回曲谱应用</a>
+  </div>
+
+  <div class="panel migrate-card">
+    <h2>迁移原 sim-phi-phira-lan 的 IndexedDB 曲谱</h2>
+    <p>本页读取的是<b>原曲谱应用的本地库</b> <code>sim-phi-phira / charts</code>，不是文件桥。每首曲谱会重新打包成 zip，写入文件桥根目录的 <code>sim-phi-charts</code> 文件夹（不存在时自动创建）。</p>
+    <p>写入使用文件桥规定的 <code>filebridge v1 / nodes</code> 格式，不会升级、清空或重写文件桥里的其它文件。若目标文件已存在且内容相同会直接复用；内容不同则另存为“名称 (1).zip”等新名称，不会覆盖文件桥里已经编辑过的曲谱。</p>
+    <div class="migrate-actions">
+      <button type="button" class="btn ghost" id="migrate-rescan">重新扫描旧曲库</button>
+      <button type="button" class="btn primary" id="migrate-start">开始迁移</button>
+      <button type="button" class="btn ghost danger" id="migrate-delete" disabled>删除旧曲库</button>
+    </div>
+    <div class="migrate-progress hidden" id="migrate-progress"><i></i></div>
+    <div class="migrate-status" id="migrate-status">正在扫描旧曲库…</div>
+    <div class="lib-confirm hidden" id="migrate-delete-confirm">
+      <span class="lib-confirm-msg">确认删除旧曲库数据库 <b>sim-phi-phira</b>？全部旧曲谱已经从旧库迁移成功，删除后无法从旧库恢复。文件桥里的 sim-phi-charts 不受影响。</span>
+      <button type="button" class="btn small danger" id="migrate-delete-yes">确认删除旧曲库</button>
+      <button type="button" class="btn ghost small" id="migrate-delete-no">取消</button>
+    </div>
+  </div>
+
+  <div class="panel migrate-card">
+    <h2>旧曲库中的曲谱 <span id="migrate-old-count" class="muted"></span></h2>
+    <div id="migrate-list"><div class="migrate-empty">扫描中…</div></div>
+  </div>
+
+  <div class="panel migrate-card">
+    <h2>说明</h2>
+    <p>· 迁移只读旧库，<b>不会在迁移过程中删除任何旧记录</b>；每迁移成功一首才把该行标成“已迁移”。</p>
+    <p>· 只有本次扫描到的旧曲谱全部迁移成功（或已经存在相同文件），“删除旧曲库”按钮才会启用；删除前还会在当前页内展开二次确认。</p>
+    <p>· 若删除时提示被其它页面占用，请先关闭仍开着曲谱应用的标签页，再重新点击。</p>
+    <p>· 新版本应用以后下载或导入的 zip 会自动保存到 <code>sim-phi-charts</code>，不再需要本页。</p>
+  </div>
+</div>
+
+<script>window.APP = {};</script>
+<script src="js/app/util.js"></script>
+<script src="js/app/idb.js"></script>
+<script src="js/app/filebridge.js"></script>
+<script src="js/app/zip-export.js"></script>
+<script src="js/app/migrate-ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "AnoVNC",
+  "version": "1.9.0-AnoVNC",
+  "built_at": "2026-12-27 20:48:35",
+  "source": "noVNC 1.7.0",
+  "bundle": "esbuild iife (es2018)",
+  "protocol": "file:// static multi-file"
+}

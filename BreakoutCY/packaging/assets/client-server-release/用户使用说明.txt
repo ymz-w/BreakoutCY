@@ -1,0 +1,16 @@
+来自https://github.com/ymz-w/BreakoutCY
+
+在班级cy系统的主机, 安装python, node.js
+
+上传client-A中的文件到平板
+运行server各项的setup命名的*.bat
+执行*.pyw以运行局域网服务器
+记录班级cy系统局域网ip位置, 使用cy学生机连接
+
+---
+
+阅读更多项目内的文档
+
+使用ai活动更多使用说明
+
+或联系本人获得更多信息

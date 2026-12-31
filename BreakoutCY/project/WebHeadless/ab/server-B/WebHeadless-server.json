@@ -1,0 +1,15 @@
+{
+    "listen_host": "0.0.0.0",
+    "listen_port": 8090,
+    "homepage": "http://webheadless.local/",
+    "viewport_width": 1280,
+    "viewport_height": 800,
+    "mobile": false,
+    "max_fps": 15,
+    "jpeg_quality": 70,
+    "browser_channel": "msedge",
+    "browser_executable": "",
+    "browser_single_process": false,
+    "ignore_https_errors": true,
+    "cookie_mode": "preserve"
+}

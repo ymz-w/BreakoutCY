@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>PyEdit · 导入旧版文件</title>
+<link rel="stylesheet" href="css/app.css">
+<script src="js/theme.js"></script>
+<style>
+  /* 迁移页专用（复用 app.css 的配色与基础组件） */
+  html, body { height: auto; min-height: 100%; overflow: auto; }
+  .mig-wrap { max-width: 920px; margin: 0 auto; padding: 18px 16px 60px; }
+  .mig-head { display: flex; align-items: center; margin: 6px 0 16px; }
+  .mig-head > * + * { margin-left: 12px; }
+  .mig-head h1 { font-size: 17px; margin: 0; }
+  .mig-head .grow { flex: 1; }
+  .card {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card h2 { font-size: 13px; margin: 0 0 10px; color: var(--text-dim); font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; }
+  .row > * + * { margin-left: 8px; }
+  .row > * { margin-bottom: 4px; }
+  .row + .row { margin-top: 10px; }
+  .text-input {
+    flex: 1; min-width: 180px;
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    padding: 9px 11px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    outline: none;
+  }
+  .text-input:focus { border-color: var(--primary); }
+  .btn {
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    text-decoration: none;
+    display: inline-flex; align-items: center;
+  }
+  .btn:hover { border-color: var(--border-hi); }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn:disabled { opacity: .55; }
+  .note { font-size: 12px; color: var(--text-dim); line-height: 1.65; }
+  .warn { color: var(--warn); }
+  .ok { color: var(--success); }
+  .err { color: var(--danger); }
+  .file-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .file-table th {
+    text-align: left; color: var(--text-mut); font-weight: 500;
+    font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
+    padding: 6px 8px; border-bottom: 1px solid var(--border);
+  }
+  .file-table td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .file-table tr:last-child td { border-bottom: none; }
+  .file-table .nm { font-family: var(--font-mono); word-break: break-all; }
+  .file-table .prev {
+    font-family: var(--font-mono); font-size: 11px; color: var(--text-mut);
+    max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .file-table input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--primary); }
+  .log {
+    font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6;
+    white-space: pre-wrap; word-break: break-word;
+    background: var(--bg-1); border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    max-height: 260px; overflow: auto;
+    color: var(--text-dim);
+  }
+  .log .l-ok { color: var(--success); }
+  .log .l-err { color: var(--danger); }
+  .log .l-warn { color: var(--warn); }
+  .empty-big { text-align: center; padding: 40px 16px; color: var(--text-dim); }
+  .empty-big .big { font-size: 15px; margin-bottom: 8px; color: var(--text); }
+  .toast-inline {
+    margin-top: 10px; padding: 9px 12px; border-radius: var(--radius-sm);
+    font-size: 12.5px; background: var(--bg-1); border: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+<div class="mig-wrap">
+  <div class="mig-head">
+    <a class="btn" href="index.html">← 返回编辑器</a>
+    <h1>导入 old 版文件</h1>
+    <span class="grow"></span>
+    <span class="note" id="db-state">正在检查旧库…</span>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <div class="note">
+      本页只做一件事：把 old 版编辑器（Skulpt 单文件版）存在
+      <code>py_editor / files</code> 里的文件，<b>复制</b>到新编辑器的
+      <code>PyEditor/&lt;项目&gt;/</code> 目录。
+      <span class="warn">旧库不会被修改，也不会删除</span>；确认新数据没问题后，
+      你可以自己在文件桥里清理旧库。导入过程中不会改动其它任何 IndexedDB 数据库。
+    </div>
+  </div>
+
+  <div class="card" id="pick-card" hidden>
+    <h2>选择要导入的文件</h2>
+    <div class="row">
+      <label class="note"><input type="checkbox" id="check-all" checked> 全选</label>
+      <span class="grow" style="flex:1"></span>
+      <span class="note" id="sel-count"></span>
+    </div>
+    <div style="overflow-x:auto; margin-top: 8px;">
+      <table class="file-table">
+        <thead>
+          <tr><th style="width:34px"></th><th>文件名</th><th style="width:90px">大小</th><th>内容预览</th></tr>
+        </thead>
+        <tbody id="file-rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" id="target-card" hidden>
+    <h2>导入到</h2>
+    <div class="row">
+      <span class="note">项目名：</span>
+      <input class="text-input" id="target-name" value="旧版导入" spellcheck="false">
+      <button class="btn primary" id="import-btn">开始导入</button>
+    </div>
+    <div class="row">
+      <span class="note">位置：<code id="target-path">PyEditor/旧版导入/</code></span>
+    </div>
+    <div class="toast-inline" id="result" hidden></div>
+    <div class="log" id="log" hidden></div>
+  </div>
+
+  <div class="card" id="empty-card" hidden>
+    <div class="empty-big">
+      <div class="big" id="empty-title">没有找到旧版数据</div>
+      <div id="empty-desc" class="note"></div>
+      <div style="margin-top:16px"><a class="btn" href="index.html">返回编辑器</a></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/store.js"></script>
+<script src="js/migrate.js"></script>
+</body>
+</html>

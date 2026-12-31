@@ -1,0 +1,75 @@
+/*
+ * AnoVNC floating mouse-mode tab.
+ * Deliberately the same size as the keyboard edge tab (34 x 48).
+ */
+
+.anomode {
+    position: fixed;
+    right: 0;
+    left: auto;
+    z-index: 47;
+    width: 34px;
+    height: 48px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-right: 0;
+    border-radius: 11px 0 0 11px;
+    background: rgba(20, 23, 30, 0.82);
+    color: rgba(255, 255, 255, 0.9);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1;
+    box-shadow: -3px 2px 12px rgba(0, 0, 0, 0.35);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    opacity: 0.72;
+    transition: opacity 0.18s ease, background 0.18s ease;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.anomode:hover,
+.anomode:active,
+.anomode--dragging {
+    opacity: 1;
+}
+
+.anomode--idle {
+    opacity: 0.32;
+}
+
+.anomode--hidden {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.anomode-icon {
+    display: block;
+    pointer-events: none;
+}
+
+.anomode--left {
+    border-color: rgba(91, 159, 224, 0.65);
+    background: rgba(30, 48, 70, 0.9);
+    color: #9ecbf5;
+}
+
+.anomode--right {
+    border-color: rgba(224, 150, 91, 0.7);
+    background: rgba(62, 42, 26, 0.9);
+    color: #f0b27a;
+}
+
+.anomode--move {
+    border-color: rgba(174, 186, 204, 0.55);
+    background: rgba(38, 43, 52, 0.9);
+    color: #cfd8e3;
+}

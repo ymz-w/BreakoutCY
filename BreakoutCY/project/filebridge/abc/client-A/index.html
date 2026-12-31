@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="format-detection" content="telephone=no">
+<title>FileBridge</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v6h5"/></symbol>
+  <symbol id="i-drive" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 12h18"/><circle cx="17" cy="15" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 21V9"/><path d="M7 14l5-5 5 5"/><path d="M4 3h16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-4v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3v-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V3h4v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.1v4H21a1.7 1.7 0 0 0-1.6 1z"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8 10h8M8 14h8M8 18h5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13 5l4 4"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M5 14v6h14v-6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-rename" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 16l9-9 3 3-9 9H6z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .8-7.9A6 6 0 0 0 6 9a4.5 4.5 0 0 0 1 9z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 9v5"/><circle cx="12" cy="17.5" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5"/><path d="M20 15v5h-5"/><path d="M15 4h5v5"/><path d="M9 20H4v-5"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M9 4v5H4"/><path d="M15 20v-5h5"/><path d="M20 9h-5V4"/><path d="M4 15h5v5"/></symbol>
+  <symbol id="i-device" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3"/><path d="M8 17h8"/></symbol>
+  <symbol id="i-path" viewBox="0 0 24 24"><path d="M8 4L4 20M20 4l-4 16"/><path d="M4 12h16"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9z"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 1-2.3-5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-8 8"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-pc" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 7h13l-3-3"/><path d="M17 17H4l3 3"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16"/><path d="M4 7l3-3 3 3"/><path d="M17 20V4"/><path d="M14 17l3 3 3-3"/></symbol>
+  <symbol id="i-select" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></symbol>
+</svg>
+
+<div id="app" class="app">
+  <header class="appbar">
+    <div class="brand">
+      <div class="logo">FB</div>
+      <span id="connSub" class="conn-sub">未连接</span>
+    </div>
+    <div class="appbar-actions">
+      <button id="deviceBtn" class="device-btn" type="button" title="切换远程设备" aria-label="切换远程设备">
+        <span id="deviceBadge" class="device-badge">B</span>
+        <span id="deviceName" class="device-name">B 端</span>
+      </button>
+      <button id="clipboardBtn" class="icon-btn" type="button" title="剪贴板" aria-label="剪贴板">
+        <svg class="ic"><use href="#i-clipboard"/></svg>
+      </button>
+      <button id="settingsBtn" class="icon-btn" type="button" title="连接设置" aria-label="连接设置">
+        <svg class="ic"><use href="#i-settings"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden>
+    <span id="bannerText">还没有连接 B 端</span>
+    <button id="bannerBtn" type="button">去连接</button>
+  </div>
+
+  <div class="pathbar">
+    <button id="pathToggle" class="icon-btn small" type="button" title="切换为字符串路径" aria-label="字符串路径">
+      <svg class="ic"><use href="#i-path"/></svg>
+    </button>
+    <button id="upBtn" class="icon-btn small" type="button" title="上一级" aria-label="上一级">
+      <svg class="ic"><use href="#i-up"/></svg>
+    </button>
+    <div id="breadcrumbs" class="breadcrumbs"></div>
+    <input id="pathInput" class="path-input" type="text" hidden
+           autocapitalize="off" autocomplete="off" spellcheck="false"
+           placeholder="输入路径后回车">
+    <button id="searchBtn" class="icon-btn small" type="button" title="搜索" aria-label="搜索">
+      <svg class="ic"><use href="#i-search"/></svg>
+    </button>
+    <button id="sortBtn" class="icon-btn small" type="button" title="排序方式" aria-label="排序方式">
+      <svg class="ic"><use href="#i-sort"/></svg>
+    </button>
+    <button id="selectBtn" class="icon-btn small" type="button" title="多选批量操作" aria-label="多选批量操作">
+      <svg class="ic"><use href="#i-select"/></svg>
+    </button>
+    <button id="refreshBtn" class="icon-btn small" type="button" title="刷新" aria-label="刷新">
+      <svg class="ic"><use href="#i-refresh"/></svg>
+    </button>
+  </div>
+
+  <div id="searchRow" class="search-row" hidden>
+    <svg class="ic"><use href="#i-search"/></svg>
+    <input id="searchInput" type="search" placeholder="搜索当前列表…" autocomplete="off">
+    <button id="searchClose" class="icon-btn small" type="button" aria-label="关闭搜索">
+      <svg class="ic"><use href="#i-close"/></svg>
+    </button>
+  </div>
+
+  <!-- VSCode-style shell: an activity bar of icons on the far left picks the
+       source (B 端 / 本机), the explorer lists it, and the editor fills the
+       remaining space with a tab strip on top. Icons only, no text labels. -->
+  <main id="workbench" class="workbench">
+    <nav id="rail" class="rail" role="tablist" aria-label="文件来源">
+      <button id="segB" class="rail-btn active" type="button" role="tab"
+              title="B 端文件" aria-label="B 端文件">
+        <svg class="ic"><use href="#i-cloud"/></svg>
+      </button>
+      <button id="segLocal" class="rail-btn" type="button" role="tab"
+              title="本机文件" aria-label="本机文件">
+        <svg class="ic"><use href="#i-home"/></svg>
+      </button>
+      <button id="segPath" class="rail-btn" type="button" role="tab"
+              title="设备存储（路径读取）" aria-label="设备存储">
+        <svg class="ic"><use href="#i-device"/></svg>
+      </button>
+      <span class="rail-spacer"></span>
+      <button id="railClip" class="rail-btn" type="button" title="剪贴板" aria-label="剪贴板">
+        <svg class="ic"><use href="#i-clipboard"/></svg>
+      </button>
+    </nav>
+
+    <section id="explorer" class="explorer">
+      <div id="favs" class="favs" hidden></div>
+      <div id="sortBar" class="sort-bar" hidden>
+        <span class="sort-label">排序</span>
+        <div class="sort-group" id="sortKeys">
+          <button type="button" data-sort-key="type">类型</button>
+          <button type="button" data-sort-key="time">时间</button>
+          <button type="button" data-sort-key="name">命名</button>
+        </div>
+        <div class="sort-group" id="sortDirs">
+          <button type="button" data-sort-dir="asc">正序</button>
+          <button type="button" data-sort-dir="desc">逆序</button>
+        </div>
+      </div>
+      <div id="selectBar" class="select-bar" hidden>
+        <span id="selectCount" class="select-count">已选 0 项</span>
+        <div class="select-tools">
+          <button id="selectAll" type="button">全选</button>
+          <button id="selectClear" type="button">取消选择</button>
+        </div>
+        <div id="selectActions" class="select-actions"></div>
+      </div>
+      <div id="list" class="list"></div>
+      <div id="empty" class="empty" hidden></div>
+    </section>
+
+    <section id="editor" class="editor" hidden>
+      <div id="tabs" class="tabs"></div>
+      <div id="editorWelcome" class="editor-welcome">
+        <div class="ew-logo">FB</div>
+        <b>编辑器</b>
+        <p>双击左侧文件在此打开；文本文件可直接编辑并保存。</p>
+      </div>
+      <div id="editorText" class="editor-text" hidden>
+        <div class="editor-bar">
+          <span id="editorPath" class="editor-path">—</span>
+          <span id="editorMeta" class="editor-meta"></span>
+          <span class="editor-spacer"></span>
+          <button id="editorSave" class="mini primary" type="button" hidden>保存</button>
+          <button id="editorRevert" class="mini" type="button" hidden>还原</button>
+          <button id="editorFull" class="mini" type="button" title="全屏">全屏</button>
+          <button id="editorClose" class="mini" type="button">关闭</button>
+        </div>
+        <div id="editorBody" class="editor-body">
+          <div id="editorPaper" class="editor-paper" aria-hidden="true"></div>
+          <textarea id="editorArea" class="editor-area" spellcheck="false"
+                    autocomplete="off" autocapitalize="off"></textarea>
+        </div>
+      </div>
+
+      <!-- Media viewer: images / video / audio / PDF open HERE rather than in
+           the separate full-screen preview overlay, for the same reason text
+           does - the overlay's fixed positioning does not render correctly on
+           the tablet, which left media unopenable. This pane lives inside the
+           normal layout, so it always has real dimensions. -->
+      <div id="editorMedia" class="editor-media" hidden>
+        <div class="editor-bar">
+          <span id="mediaPath" class="editor-path">—</span>
+          <span id="mediaMeta" class="editor-meta"></span>
+          <span class="editor-spacer"></span>
+          <button id="mediaRotate" class="mini" type="button" title="旋转图片" hidden>旋转</button>
+          <button id="mediaFull" class="mini" type="button">全屏</button>
+          <button id="mediaClose" class="mini" type="button">关闭</button>
+        </div>
+        <div id="mediaBody" class="media-body"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="fab-wrap">
+    <div id="fabMenu" class="fab-menu" hidden>
+      <button id="fabFolder" type="button"><svg class="ic"><use href="#i-folder"/></svg> 新建文件夹</button>
+      <button id="fabNewFile" type="button"><svg class="ic"><use href="#i-file"/></svg> 新建文件</button>
+      <button id="fabUpload" type="button"><svg class="ic"><use href="#i-upload"/></svg> 上传文件</button>
+      <button id="fabFav" type="button" hidden><svg class="ic"><use href="#i-star"/></svg> 收藏当前目录</button>
+      <button id="fabUnfav" type="button" hidden><svg class="ic"><use href="#i-star"/></svg> 取消收藏当前目录</button>
+    </div>
+    <button id="fab" class="fab" type="button" aria-label="新建或上传">
+      <svg class="ic"><use href="#i-plus"/></svg>
+    </button>
+  </div>
+  <input id="fileInput" type="file" multiple hidden>
+</div>
+
+<div id="sheetBackdrop" class="backdrop"></div>
+
+<section id="actionSheet" class="sheet" aria-label="文件操作">
+  <div class="grip"></div>
+  <div class="sheet-head">
+    <h3 id="actionTitle" class="sheet-title">操作</h3>
+    <button class="icon-btn small sheet-close" type="button" aria-label="收起"><svg class="ic"><use href="#i-close"/></svg></button>
+  </div>
+  <div id="actionList" class="action-list"></div>
+  <button id="actionClose" class="secondary block-btn" type="button">收起</button>
+</section>
+
+<section id="settingsSheet" class="sheet" aria-label="连接设置">
+  <div class="grip"></div>
+  <div class="sheet-head">
+    <h2>连接 B 端</h2>
+    <button class="icon-btn small sheet-close" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"/></svg></button>
+  </div>
+  <label class="field"><span>主机 / IP</span><input id="setHost" type="text" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="192.168.1.20"></label>
+  <label class="field"><span>端口</span><input id="setPort" type="number" inputmode="numeric" value="8070"></label>
+  <div class="btn-row">
+    <button id="testBtn" class="secondary" type="button">测试连接</button>
+    <button id="saveConnectBtn" class="primary" type="button">保存并连接</button>
+  </div>
+  <p id="setStatus" class="status-line"></p>
+  <div class="info-box">
+    <div><span>服务</span><code id="infoServer">—</code></div>
+    <div><span>版本</span><code id="infoVersion">—</code></div>
+    <div><span>本机占用</span><code id="infoStorage">计算中…</code></div>
+  </div>
+  <label class="field"><span>最大文件打开限制（MB，0 = 无限制）</span><input id="setPreviewMax" type="number" inputmode="numeric" min="0" step="1" value="10"></label>
+  <p class="hint">超过限制的图片 / 视频 / PDF / Office 等文件不会打开；文本文档固定只显示前 1 MB，不受此项影响。默认 10 MB，0 = 无限制。</p>
+  <button id="dbRepair" class="secondary block-btn" type="button">检查并修复本机文件</button>
+  <p class="hint">先在 B 端双击 setup.bat。A 端只需能访问 B 端的 8070 端口；下载的文件保存在本机 IndexedDB，可离线使用。</p>
+  <button id="settingsClose" class="secondary block-btn" type="button">收起</button>
+</section>
+
+<section id="deviceSheet" class="sheet" aria-label="远程设备">
+  <div class="grip"></div>
+  <div class="sheet-head">
+    <h2>远程设备</h2>
+    <button class="icon-btn small sheet-close" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"/></svg></button>
+  </div>
+  <p class="hint">B 端是 A 直接连接的电脑；C 端由 B 端中继转发。切换后左侧第一个标签浏览的就是所选电脑。</p>
+  <div id="deviceList" class="device-list"></div>
+  <div class="device-add">
+    <label class="field"><span>C 端 IP / 主机</span><input id="devHost" type="text" autocapitalize="off" autocomplete="off" placeholder="192.168.1.30"></label>
+    <label class="field"><span>端口</span><input id="devPort" type="number" inputmode="numeric" value="8071"></label>
+    <label class="field"><span>名称（可选）</span><input id="devName" type="text" placeholder="书房电脑"></label>
+    <div class="btn-row">
+      <button id="devAddBtn" class="primary" type="button">连接并添加 C 端</button>
+      <button id="deviceClose" class="secondary" type="button">收起</button>
+    </div>
+    <p id="devStatus" class="status-line"></p>
+  </div>
+  <p class="hint">C 端需先在另一台电脑运行 C 端程序（FileBridge-Server.pyw），并让 B 端能访问它的端口。</p>
+</section>
+
+<section id="clipboardSheet" class="sheet" aria-label="剪贴板">
+  <div class="grip"></div>
+  <div class="sheet-head">
+    <h2>剪贴板同步</h2>
+    <button class="icon-btn small sheet-close" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"/></svg></button>
+  </div>
+  <div id="clipTargets" class="clip-targets"></div>
+  <textarea id="clipText" class="clip-text" placeholder="在这里输入或粘贴文本…"></textarea>
+  <div class="clip-grid">
+    <button id="clipRead" class="secondary" type="button"><svg class="ic"><use href="#i-download"/></svg><span id="clipReadText">读取 B 端</span></button>
+    <button id="clipSend" class="primary" type="button"><svg class="ic"><use href="#i-upload"/></svg><span id="clipSendText">发送到 B 端</span></button>
+    <button id="clipCopy" class="secondary" type="button"><svg class="ic"><use href="#i-clipboard"/></svg> 复制到手机</button>
+    <button id="clipPaste" class="secondary" type="button"><svg class="ic"><use href="#i-file"/></svg> 读取手机</button>
+  </div>
+  <label class="switch-row">
+    <input id="clipAuto" type="checkbox">
+    <span id="clipAutoText">自动读取 B 端剪贴板（每 3 秒）</span>
+  </label>
+  <p id="clipHint" class="hint">B 端复制 → 点“读取 B 端”即可看到；A 端输入后点“发送到 B 端”，Windows 上即可直接粘贴。中文使用 Unicode 剪贴板，不会乱码。</p>
+  <button id="clipboardClose" class="secondary block-btn" type="button">收起</button>
+</section>
+
+<section id="transferSheet" class="sheet" aria-label="在电脑之间传递">
+  <div class="grip"></div>
+  <div class="sheet-head">
+    <h2>在电脑之间传递</h2>
+    <button class="icon-btn small sheet-close" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"/></svg></button>
+  </div>
+  <p id="xfFrom" class="xf-from">—</p>
+  <p class="hint">文件由 B 端直接在电脑之间搬运，不经过平板，大文件也不会占用手机内存。</p>
+  <div id="xfTargets" class="device-list"></div>
+  <label class="field"><span>目标文件夹（目标电脑上的路径）</span><input id="xfDir" type="text" autocapitalize="off" autocomplete="off" placeholder="D:\接收"></label>
+  <label class="switch-row">
+    <input id="xfMove" type="checkbox">
+    <span>传输后删除源文件（移动，谨慎）</span>
+  </label>
+  <div class="btn-row">
+    <button id="xfStart" class="primary" type="button">开始传输</button>
+    <button id="xfCancelBtn" class="secondary" type="button" hidden>取消任务</button>
+    <button id="xfClose" class="secondary" type="button">收起</button>
+  </div>
+  <div id="xfProgress" class="xf-progress" hidden>
+    <div class="dl-track"><span id="xfBar"></span></div>
+    <p id="xfText" class="status-line"></p>
+  </div>
+</section>
+
+<div id="inputModal" class="modal" aria-hidden="true">
+  <div class="modal-card">
+    <h3 id="inputTitle">新建文件夹</h3>
+    <input id="inputValue" type="text" autocomplete="off" spellcheck="false">
+    <div class="btn-row">
+      <button id="inputCancel" class="secondary" type="button">取消</button>
+      <button id="inputOk" class="primary" type="button">确定</button>
+    </div>
+  </div>
+</div>
+
+<div id="confirmModal" class="modal" aria-hidden="true">
+  <div class="modal-card">
+    <h3 id="confirmTitle">确认操作</h3>
+    <p id="confirmText" class="confirm-text"></p>
+    <div class="btn-row">
+      <button id="confirmCancel" class="secondary" type="button">取消</button>
+      <button id="confirmOk" class="primary danger-btn" type="button">删除</button>
+    </div>
+  </div>
+</div>
+
+<div id="previewModal" class="modal preview-modal" aria-hidden="true">
+  <header class="preview-head">
+    <div class="preview-title-wrap">
+      <h2 id="previewTitle">预览</h2>
+      <p id="previewMeta"></p>
+    </div>
+    <div class="preview-actions">
+      <button id="previewEdit" class="icon-btn small" type="button" title="编辑" hidden><svg class="ic"><use href="#i-edit"/></svg></button>
+      <button id="previewSave" class="icon-btn small ok" type="button" title="保存" hidden><svg class="ic"><use href="#i-check"/></svg></button>
+      <button id="previewCancel" class="icon-btn small" type="button" title="取消编辑" hidden><svg class="ic"><use href="#i-close"/></svg></button>
+      <button id="previewFull" class="icon-btn small" type="button" title="全屏"><svg class="ic"><use href="#i-expand"/></svg></button>
+      <button id="previewShare" class="icon-btn small" type="button" title="导出/分享"><svg class="ic"><use href="#i-share"/></svg></button>
+      <button id="previewClose" class="icon-btn small" type="button" title="关闭"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+  </header>
+  <div id="previewBody" class="preview-body"></div>
+</div>
+
+<div id="downloadPanel" class="download-panel" hidden>
+  <div class="dl-top">
+    <b>下载队列</b>
+    <span id="dlStats">0 / 0</span>
+    <button id="dlCancel" class="dl-cancel" type="button">取消</button>
+    <button id="dlHide" type="button" aria-label="隐藏下载面板">×</button>
+  </div>
+  <div id="dlName" class="dl-name">等待中…</div>
+  <div class="dl-track"><span id="dlBar"></span></div>
+  <div id="dlSub" class="dl-sub"></div>
+</div>
+
+<div id="progressOverlay" class="progress-overlay" hidden>
+  <div class="progress-card">
+    <div class="spinner"></div>
+    <h3 id="progressTitle">正在传输…</h3>
+    <div class="progress-track"><span id="progressBar"></span></div>
+    <p id="progressText"></p>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script src="js/db.js"></script>
+<script src="js/wstransport.js"></script>
+<script src="js/api.js"></script>
+<script src="js/devfs.js"></script>
+<script src="js/preview.js"></script>
+<script src="js/archive.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
