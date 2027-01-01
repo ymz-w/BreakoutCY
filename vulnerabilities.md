@@ -3,9 +3,9 @@
 - *.ggb文件可以上传, 进入cy学生机的geogebra, 进行数学相关的绘图
 
 - 一些CYwin系统后台程序
-  ns.exe 用于8021端口相关
-  ra.exe 用于广播信息
-  具体下次更新说明
+  ns.exe 用于8021端口相关(位置大概在"C:\Program Files (x86)\iflytek edu\justsink\shangke\server\ns.exe"), 是一个NewNs实时消息中转服务程序.
+  ra.exe 用于广播信息, QT/MFC 教师端, UDP局域网广播\组播.
+  具体信息不过多提及
 
 - *.zip文件的上传貌似无法被其他人员读取其内部文件
 
