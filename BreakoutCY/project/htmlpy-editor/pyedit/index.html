@@ -174,13 +174,16 @@
         <pre id="out"></pre>
       </div>
       <div class="out-wrap" id="repl-wrap" hidden>
-        <pre id="repl-log"><span class="o-dim">Python 终端：输入一行回车执行；多行块（def/if/for…）用空行结束。</span></pre>
+        <!-- Input is attached directly below the terminal header bar (above
+             the log), not at the bottom of the pane: on a tablet the soft
+             keyboard covers a bottom-docked input. -->
         <div class="repl-row">
           <span class="repl-prompt" id="repl-prompt">&gt;&gt;&gt;</span>
           <input id="repl-input" type="text" autocomplete="off" spellcheck="false"
                  autocorrect="off" autocapitalize="off" enterkeyhint="send" placeholder="输入 Python 代码…">
           <button class="mini primary" id="repl-send">发送</button>
         </div>
+        <pre id="repl-log"><span class="o-dim">Python 终端：输入一行回车执行；多行块（def/if/for…）用空行结束。</span></pre>
       </div>
     </section>
   </main>

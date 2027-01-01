@@ -114,6 +114,7 @@ HTTP API（B 与 C 都有，均带 CORS）
 GET  /api/info                        服务信息（含 device_name / features）
 GET  /api/stat?path=...               单个文件/文件夹信息
 GET  /api/list?path=C:\Users          列目录（返回 kind=dir/file）
+GET  /api/search?path=<目录>&q=<关键词>&depth=<层>  深层文件名搜索（depth 0=当前目录，默认 3，最大 20；上限 2000 个目录/500 条结果）
 GET  /api/download?path=...&inline=1  支持 Range/206
 HEAD /api/download?path=...
 PUT  /api/upload?path=<目录>&name=<文件名>&overwrite=1   原始字节流
@@ -121,7 +122,7 @@ POST /api/mkdir      {"path":"...","name":"..."}
 POST /api/newfile    {"path":"...","name":"...","content":"..."}
 POST /api/rename     {"path":"...","name":"..."}
 POST /api/move       {"paths":[...],"to":"<目录>","name":"<可选>"}
-POST /api/delete     {"paths":[...]}
+POST /api/delete     {"paths":[...]}   批量删除（最多 2000 项；逐项 results，并返回 deleted/failed）
 GET  /api/read?path=...
 POST /api/write      {"path":"...","text":"..."}
 GET  /api/clipboard

@@ -25,12 +25,17 @@
     handlers: { onOut: null, onErr: null, onStatus: null, onFilesFlush: null },
     files: Object.create(null),   // 项目内 .py：'main.py' -> 源码
     vfs: Object.create(null),     // 项目内文本文件：'data/x.txt' -> { text }
+    vfsOther: Object.create(null), // 整个文件桥里的二进制文件（只做元信息/列目录）
     vfsDirs: Object.create(null), // 项目内目录路径
     vfsDirty: Object.create(null),    // 待写回 IndexedDB 的文件
     vfsDeleted: Object.create(null),  // 待从 IndexedDB 删除的文件
     vfsNewDirs: Object.create(null),  // Python 新建的目录
     vfsDeletedDirs: Object.create(null), // Python 删除的空目录
     projectLoaded: false,
+    // Current working directory INSIDE the filebridge IndexedDB tree, stored
+    // as a canonical key without a leading slash: 'PyEditor/示例项目'.
+    // '' is the filebridge root (本机文件).
+    cwd: '',
     entry: '',
     loadMs: 0,
     execLimitMs: 30000,
@@ -64,16 +69,15 @@
     return !!TEXT_EXT[e];
   }
 
-  /** 项目根内的相对路径：统一斜杠、去掉 . / 前导斜杠，拒绝跳出项目根。 */
-  function vfsPath(raw) {
-    var s = String(raw == null ? '' : raw).replace(/\\/g, '/');
+  function normalizeKey(s) {
+    s = String(s == null ? '' : s).replace(/\\/g, '/');
     var parts = s.split('/');
     var out = [];
     for (var i = 0; i < parts.length; i++) {
       var seg = parts[i];
       if (!seg || seg === '.') continue;
       if (seg === '..') {
-        if (!out.length) throw new Error('路径超出项目根目录：' + raw);
+        if (!out.length) throw new Error('路径超出文件桥根目录：' + s);
         out.pop();
         continue;
       }
@@ -82,8 +86,27 @@
     return out.join('/');
   }
 
+  /**
+   * Resolve a Python path against the current project folder, but rooted at
+   * the filebridge IndexedDB root:
+   *   '/a/b'  -> filebridge root / a / b
+   *   'x.py'  -> <cwd>/x.py      (cwd is the current PyEdit project)
+   *   '..'    -> parent of cwd, stopping at the filebridge root
+   * Returns a canonical key WITHOUT a leading slash ('' = filebridge root).
+   */
+  function vfsPath(raw) {
+    var s = String(raw == null ? '' : raw).replace(/\\/g, '/');
+    var absolute = s.charAt(0) === '/';
+    var base = absolute ? '' : (RT.cwd || '');
+    if (absolute) { s = s.replace(/^\/+/, ''); }
+    if (!s) { return absolute ? '' : base; }
+    var joined = base ? (base + '/' + s) : s;
+    return normalizeKey(joined);
+  }
+
   function vfsHasFile(p) {
-    return Object.prototype.hasOwnProperty.call(RT.vfs, p);
+    return Object.prototype.hasOwnProperty.call(RT.vfs, p) ||
+      Object.prototype.hasOwnProperty.call(RT.vfsOther, p);
   }
 
   function vfsIsDir(p) {
@@ -92,6 +115,9 @@
     var prefix = p + '/';
     for (var k in RT.vfs) {
       if (Object.prototype.hasOwnProperty.call(RT.vfs, k) && k.indexOf(prefix) === 0) return true;
+    }
+    for (var o in RT.vfsOther) {
+      if (Object.prototype.hasOwnProperty.call(RT.vfsOther, o) && o.indexOf(prefix) === 0) return true;
     }
     for (var d in RT.vfsDirs) {
       if (Object.prototype.hasOwnProperty.call(RT.vfsDirs, d) && d.indexOf(prefix) === 0) return true;
@@ -123,6 +149,7 @@
   }
 
   function vfsSetText(p, text) {
+    delete RT.vfsOther[p];
     RT.vfs[p] = { text: String(text == null ? '' : text) };
   }
 
@@ -133,6 +160,7 @@
 
   function vfsMarkDeleted(p) {
     delete RT.vfs[p];
+    delete RT.vfsOther[p];
     RT.vfsDeleted[p] = true;
     delete RT.vfsDirty[p];
   }
@@ -247,6 +275,9 @@
     try { path = vfsPath(rawName); } catch (e) { throw new Sk.builtin.IOError(e.message); }
     if (!path) throw new Sk.builtin.IOError("[Errno 21] Is a directory: '" + rawName + "'");
     if (vfsIsDir(path)) throw new Sk.builtin.IOError("[Errno 21] Is a directory: '" + rawName + "'");
+    if (RT.vfsOther[path] && base !== 'w') {
+      throw new Sk.builtin.IOError("二进制文件不能通过 Python 文本模式打开: '" + rawName + "'");
+    }
     var exists = vfsHasFile(path);
     if (base === 'r' && !exists) {
       throw new Sk.builtin.IOError("[Errno 2] No such file or directory: '" + rawName + "'");
@@ -356,7 +387,7 @@
 
   /* 供注入的 os / os.path 模块调用的小型文件操作。 */
   RT._fsListDir = function (raw) {
-    var p = vfsPath(raw == null || raw === '' ? '' : raw);
+    var p = vfsPath(raw == null ? '.' : raw);
     if (p && !vfsIsDir(p)) throw new Error("Not a directory: '" + raw + "'");
     var names = Object.create(null);
     function addFrom(k) {
@@ -374,8 +405,10 @@
         names[j < 0 ? tail : tail.slice(0, j)] = true;
       }
     }
-    for (var f in RT.vfs) if (Object.prototype.hasOwnProperty.call(RT.vfs, f)) addFrom(f);
-    for (var d in RT.vfsDirs) if (Object.prototype.hasOwnProperty.call(RT.vfsDirs, d)) addFrom(d);
+    var maps = [RT.vfs, RT.vfsOther, RT.vfsDirs];
+    for (var m = 0; m < maps.length; m++) {
+      for (var f in maps[m]) if (Object.prototype.hasOwnProperty.call(maps[m], f)) addFrom(f);
+    }
     return Object.keys(names).sort(function (a, b) { return a.localeCompare(b, 'zh-CN'); });
   };
   RT._fsExists = function (raw) {
@@ -402,7 +435,10 @@
   RT._fsRmdir = function (raw) {
     var p = vfsPath(raw);
     if (!p || !vfsIsDir(p)) throw new Error("No such file or directory: '" + raw + "'");
-    if ((RT._fsListDir(p) || []).length) throw new Error("Directory not empty: '" + raw + "'");
+    // p is already an absolute canonical key; hand it back to the public
+    // listdir helper as an absolute '/...' path so it is not resolved
+    // relative to cwd a second time.
+    if ((RT._fsListDir('/' + p) || []).length) throw new Error("Directory not empty: '" + raw + "'");
     delete RT.vfsDirs[p];
     RT.vfsDeletedDirs[p] = true;
   };
@@ -411,6 +447,7 @@
     var dst = vfsPath(dstRaw);
     if (vfsIsDir(src)) throw new Error("Is a directory: '" + srcRaw + "'");
     if (!vfsHasFile(src)) throw new Error("No such file or directory: '" + srcRaw + "'");
+    if (RT.vfsOther[src]) throw new Error("二进制文件不能通过 Python 重命名: '" + srcRaw + "'");
     if (!dst) throw new Error("Is a directory: '" + dstRaw + "'");
     if (vfsIsDir(dst)) throw new Error("Is a directory: '" + dstRaw + "'");
     var parent = dst.indexOf('/') >= 0 ? dst.slice(0, dst.lastIndexOf('/')) : '';
@@ -422,6 +459,8 @@
     vfsEnsureParents(dst);
     vfsMarkDirty(dst);
   };
+  RT._fsGetcwd = function () { return '/' + (RT.cwd || ''); };
+  RT._fsAbspath = function (raw) { return '/' + vfsPath(raw); };
 
   /**
    * 把 Python 在本次运行中改过的文件同步回 IndexedDB。
@@ -483,7 +522,7 @@
     'dirname: new Sk.builtin.func(function(p){return dirname(p);})',
     'basename: new Sk.builtin.func(function(p){return basename(p);})',
     'splitext: new Sk.builtin.func(function(p){return splitext(p);})',
-    'abspath: new Sk.builtin.func(function(p){return S("/"+String(P(p)).replace(/^\\/+/,""));})',
+    'abspath: new Sk.builtin.func(function(p){return S(PyRuntime._fsAbspath(P(p)));})',
   ].join(',');
 
   var PYEDIT_OS_JS = [
@@ -502,7 +541,7 @@
     'm.unlink=m.remove;',
     'm.rmdir=new Sk.builtin.func(function(path){try{PyRuntime._fsRmdir(P(path));}catch(e){throw ioerr(e);}return Sk.builtin.none.none$;});',
     'm.rename=new Sk.builtin.func(function(a,b){try{PyRuntime._fsRename(P(a),P(b));}catch(e){throw ioerr(e);}return Sk.builtin.none.none$;});',
-    'm.getcwd=new Sk.builtin.func(function(){return S("/");});',
+    'm.getcwd=new Sk.builtin.func(function(){return S(PyRuntime._fsGetcwd());});',
     'var pm=new Sk.builtin.module();pm.$d={' + PYEDIT_PATH_ATTRS + '};',
     'm.path=pm;',
     'm.name=S("posix");',
@@ -578,35 +617,64 @@
     });
   }
 
-  /** 只把 .py / .pyw 放进内存映射；其他类型不参与 import。 */
-  RT.setProject = function (files) {
+  /** Path relative to the current project folder, or null when outside it. */
+  function projectRelative(p) {
+    if (!RT.cwd) return p;
+    if (p === RT.cwd) return '';
+    if (p.indexOf(RT.cwd + '/') === 0) return p.slice(RT.cwd.length + 1);
+    return null;
+  }
+
+  /**
+   * Load the whole filebridge tree snapshot into the virtual filesystem.
+   *
+   * The filesystem root is the filebridge IndexedDB root (本机文件), so
+   * os.listdir('/') sees every root folder and absolute os paths work across
+   * the library. `projectPath` (e.g. '/PyEditor/示例项目') is the current
+   * working directory: relative open()/os paths still resolve inside the
+   * current PyEdit project, while '..' and '/...' can reach the rest of the
+   * shared library. Without projectPath the old behaviour (cwd = root) is
+   * kept, which also keeps the pure-JS tests useful.
+   */
+  RT.setProject = function (files, projectPath) {
     RT.files = Object.create(null);
     RT.vfs = Object.create(null);
+    RT.vfsOther = Object.create(null);
     RT.vfsDirs = Object.create(null);
+    RT.cwd = normalizeKey(String(projectPath == null ? '' : projectPath).replace(/^\/+/, ''));
     clearVfsChanges();
     var chain = Promise.resolve();
     (files || []).forEach(function (f) {
       if (!f) return;
-      var p = cleanPath(f.path);
-      if (!p) return;
+      var raw = String(f.path == null ? '' : f.path).replace(/\\/g, '/');
+      var p;
+      try {
+        if (raw.charAt(0) === '/') p = normalizeKey(raw.replace(/^\/+/, ''));
+        else p = normalizeKey(RT.cwd ? (RT.cwd + '/' + raw) : raw);
+      } catch (e) { return; }
+      if (!p && f.type !== 'folder') return;
       if (f.type === 'folder') {
-        vfsAddDir(p);
+        if (p) vfsAddDir(p);
         return;
       }
+      vfsAddDir(p.indexOf('/') >= 0 ? p.slice(0, p.lastIndexOf('/')) : '');
       var isPy = /\.pyw?$/i.test(p);
-      if (!isPy && !isTextPath(p)) return;
+      if (f.metaOnly || (!isPy && !isTextPath(p))) {
+        RT.vfsOther[p] = true;
+        return;
+      }
       if (f.text != null) {
         vfsSetText(p, f.text);
-        vfsAddDir(p.indexOf('/') >= 0 ? p.slice(0, p.lastIndexOf('/')) : '');
-        if (isPy) RT.files[p] = String(f.text);
+        var relText = projectRelative(p);
+        if (isPy && relText !== null) RT.files[relText] = String(f.text);
         return;
       }
       if (f.blob) {
         chain = chain.then(function () {
           return blobText(f.blob).then(function (t) {
             vfsSetText(p, t);
-            vfsAddDir(p.indexOf('/') >= 0 ? p.slice(0, p.lastIndexOf('/')) : '');
-            if (isPy) RT.files[p] = t;
+            var rel = projectRelative(p);
+            if (isPy && rel !== null) RT.files[rel] = t;
           });
         });
       }
@@ -630,7 +698,7 @@
     // 项目文件（import 与 open 共用同一份虚拟文件系统）。
     try {
       var np = vfsPath(p);
-      if (vfsHasFile(np)) return RT.vfs[np].text;
+      if (Object.prototype.hasOwnProperty.call(RT.vfs, np)) return RT.vfs[np].text;
     } catch (e) { /* ignore */ }
     if (Object.prototype.hasOwnProperty.call(RT.files, p)) {
       return RT.files[p];
@@ -685,10 +753,10 @@
 
   /* ---------------- 运行整个项目 ---------------- */
 
-  RT.runFile = function (files, entryPath) {
+  RT.runFile = function (files, entryPath, projectPath) {
     var t0 = Date.now();
     return RT.load()
-      .then(function () { return RT.setProject(files); })
+      .then(function () { return RT.setProject(files, projectPath); })
       .then(function () {
         var entry = cleanPath(entryPath);
         if (!Object.prototype.hasOwnProperty.call(RT.files, entry)) {

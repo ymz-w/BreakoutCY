@@ -20,6 +20,10 @@
   var ROOT_NAME = 'PyEditor';
   var AUTOSAVE_MS = 650;
   var MAX_OPEN_BYTES = 2 * 1024 * 1024;
+  // Text files above this size stay as metadata only in the Python
+  // filesystem snapshot. They still appear in os.listdir()/exists(), but
+  // Python won't try to pull a huge log into memory or truncate it on save.
+  var PY_TEXT_SNAPSHOT_MAX = 16 * 1024 * 1024;
   var LS = {
     font: 'pyedit.font',
     sidebar: 'pyedit.sidebar',
@@ -141,16 +145,16 @@
       markDirty();
       updateSelectionTools();
       scheduleHighlight(80);
-      updateScrollPastEnd();
+      scheduleScrollPastEnd();
       clearTimeout(S.saveTimer);
       S.saveTimer = setTimeout(function () { saveNow(); }, AUTOSAVE_MS);
     });
     cm.on('cursorActivity', function () { updateSelectionTools(); });
     cm.on('viewportChange', function () { scheduleHighlight(30); });
-    cm.on('refresh', updateScrollPastEnd);
+    cm.on('refresh', function () { updateScrollPastEnd(true); });
     setupEditorClipboard();
     updateSelectionTools();
-    updateScrollPastEnd();
+    updateScrollPastEnd(true);
     cm.on('render', function () { /* noop */ });
   }
 
@@ -159,19 +163,41 @@
    * scrollPastEnd）。通过给 CodeMirror 的 sizer 加底部 padding 实现：
    * 只有真实行有行号，padding 区域不会出现行号。
    */
-  function updateScrollPastEnd() {
+  var scrollPastRaf = 0;
+  var lastPastKey = '';
+
+  /**
+   * Recomputing the bottom padding on EVERY keystroke used to touch the
+   * sizer's height synchronously while CodeMirror was handling the input,
+   * which made the viewport jump by a line now and then. Defer it to the next
+   * animation frame and only recompute when the relevant geometry changed.
+   */
+  function scheduleScrollPastEnd() {
+    if (scrollPastRaf) return;
+    var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+    scrollPastRaf = raf(function () {
+      scrollPastRaf = 0;
+      updateScrollPastEnd(false);
+    });
+  }
+
+  function updateScrollPastEnd(force) {
     if (!cm) return;
     var display = cm.display;
     var sizer = display.lineSpace && display.lineSpace.parentNode;
     if (!sizer) return;
+    var count = cm.lineCount();
+    var scrollerH = display.scroller.clientHeight || 0;
+    var last = count > 1 ? cm.getLineHandle(cm.lastLine()) : null;
+    var lastH = (last && last.height) || cm.defaultTextHeight() || 20;
+    var key = count + '|' + scrollerH + '|' + lastH;
+    if (!force && key === lastPastKey) return;
+    lastPastKey = key;
     var padding = '';
-    if (cm.lineCount() > 1) {
-      var last = cm.getLineHandle(cm.lastLine());
-      var lastH = (last && last.height) || cm.defaultTextHeight() || 20;
-      var sh = display.scroller.clientHeight || 0;
+    if (count > 1) {
       // CodeMirror 的 .CodeMirror-scroll 自带 50px 底部 padding（用于滚动条），
       // 所以这里扣掉它，才能让最后一行正好停在视口顶部。
-      padding = Math.max(0, sh - lastH - 50) + 'px';
+      padding = Math.max(0, scrollerH - lastH - 50) + 'px';
     }
     if (sizer.style.paddingBottom !== padding) sizer.style.paddingBottom = padding;
   }
@@ -315,6 +341,8 @@
   function setupEditorClipboard() {
     var wrap = cm.getWrapperElement();
     var pasteHandledAt = 0;
+    var clipboardReadPending = false;
+    var skipPasteEvent = false;
 
     function clipboardText(cd) {
       if (!cd) return '';
@@ -322,10 +350,47 @@
     }
 
     function insertPaste(text) {
+      clipboardReadPending = false;
       pasteHandledAt = Date.now();
       cm.replaceSelection(normalizePastedText(text), 'end', 'paste');
       cm.focus();
       updateSelectionTools();
+    }
+
+    function readClipboardText() {
+      return new Promise(function (resolve) {
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+            navigator.clipboard.readText().then(function (t) {
+              resolve(String(t == null ? '' : t));
+            }, function () { resolve(''); });
+            return;
+          }
+        } catch (e) { /* fall through */ }
+        resolve('');
+      });
+    }
+
+    /*
+     * Some native keyboards (and older WebViews) send paste / beforeinput
+     * WITHOUT clipboardData or dataTransfer. Letting those fall through to
+     * contenteditable is exactly what inserts an empty line between every
+     * pasted line. Block the native insertion and ask the Clipboard API for
+     * plain text instead; the result goes through the same replaceSelection
+     * path as the long-press browser paste, which already preserves normal
+     * blank lines.
+     */
+    function pasteFromClipboardApi() {
+      if (clipboardReadPending) return;
+      clipboardReadPending = true;
+      readClipboardText().then(function (t) {
+        if (t) {
+          insertPaste(t);
+        } else {
+          clipboardReadPending = false;
+          toast('无法读取剪贴板；请长按输入框选择系统“粘贴”', 'error');
+        }
+      });
     }
 
     wrap.addEventListener('copy', function (ev) {
@@ -351,14 +416,20 @@
       } catch (e) { /* ignore */ }
     });
     wrap.addEventListener('paste', function (ev) {
+      if (clipboardReadPending || skipPasteEvent) {
+        skipPasteEvent = false;
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+        return;
+      }
       var cd = ev.clipboardData || window.clipboardData;
-      if (!cd) return;
       var text = clipboardText(cd);
-      if (!text) return;
       ev.preventDefault();
       ev.stopPropagation();
       if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-      insertPaste(text);
+      if (text) { insertPaste(text); }
+      else { pasteFromClipboardApi(); }
     }, true);
     // Android 键盘 / 输入法的粘贴有时不派发带 clipboardData 的 paste 事件，
     // 而是走 beforeinput(insertFromPaste)。这里再兜一层，避免原生 contenteditable
@@ -367,7 +438,7 @@
       if (!ev) return;
       var type = ev.inputType || '';
       if (type !== 'insertFromPaste' && type !== 'insertFromDrop' && type !== 'insertReplacementText') return;
-      if (Date.now() - pasteHandledAt < 200) { ev.preventDefault(); return; }
+      if (clipboardReadPending || Date.now() - pasteHandledAt < 200) { ev.preventDefault(); return; }
       var text = '';
       try {
         if (ev.dataTransfer && ev.dataTransfer.getData) {
@@ -375,8 +446,21 @@
         }
       } catch (e) { /* ignore */ }
       if (!text && ev.data) text = String(ev.data);
-      if (!text) return;
+      if (!text) {
+        // Only a clipboard paste can be recovered through the Clipboard API.
+        // Drops / replacements without inline data are left to the browser.
+        if (type === 'insertFromPaste') {
+          ev.preventDefault();
+          pasteFromClipboardApi();
+        }
+        return;
+      }
       ev.preventDefault();
+      // If beforeinput already inserted this paste, the matching paste event
+      // that follows must be swallowed. (Only that paired event is skipped;
+      // two genuine paste events in a row, e.g. rapid Ctrl+V, still both work.)
+      skipPasteEvent = true;
+      setTimeout(function () { skipPasteEvent = false; }, 0);
       insertPaste(text);
     }, true);
     // 最后一层兜底：CodeMirror 自己的 paste 路径（拿不到 clipboardData 时）
@@ -1219,7 +1303,7 @@
    * 写回 filebridge 共享库，并刷新文件树 / 当前编辑器。
    */
   async function applyPythonFileChanges(changes) {
-    if (!S.pid || !changes) return;
+    if (!changes) return;
     var writes = changes.writes || {};
     var deletes = changes.deletes || [];
     var mkdirs = changes.mkdirs || [];
@@ -1227,18 +1311,37 @@
     var failed = [];
     var i;
 
+    // Python paths are now absolute from the filebridge root. Build the
+    // path <-> node-id lookup for the WHOLE library (not just this project),
+    // because os may create, rename or delete files outside PyEditor/.
+    var all = await Store.listTree(Store.ROOT);
+    var byId = Object.create(null);
+    all.forEach(function (n) { byId[n.id] = n; });
+    var cache = Object.create(null);
+    cache[Store.ROOT] = '';
+    function nodePath(id) {
+      if (cache[id] !== undefined) return cache[id];
+      var n = byId[id];
+      if (!n) return null;
+      var parent = nodePath(n.parent);
+      var p = parent === null ? null : (parent ? parent + '/' + n.name : n.name);
+      cache[id] = p;
+      return p;
+    }
     var dirIds = Object.create(null);
     var fileIds = Object.create(null);
-    dirIds[''] = S.pid;
-    S.nodes.forEach(function (n) {
-      var p = S.paths.get(n.id);
-      if (p == null) return;
+    dirIds[''] = Store.ROOT;
+    all.forEach(function (n) {
+      var p = nodePath(n.id);
+      if (p == null || p === '') return;
       if (n.type === 'folder') dirIds[p] = n.id;
       else fileIds[p] = n.id;
     });
+    var projectPath = S.pid ? nodePath(S.pid) : null;
+    if (projectPath == null) projectPath = currentProjectPath();
 
     async function ensureDirPath(p) {
-      if (!p) return S.pid;
+      if (!p) return Store.ROOT;
       if (dirIds[p]) return dirIds[p];
       var parent = C.dirname(p);
       var name = C.basename(p);
@@ -1294,12 +1397,14 @@
       }
     }
 
-    await reloadTree();
-    S.tabs = S.tabs.filter(function (id) { return S.nodes.has(id); });
-    renderTree();
-    renderTabs();
-    updateTargetLabel();
-    persistTabs();
+    if (S.pid) {
+      await reloadTree();
+      S.tabs = S.tabs.filter(function (id) { return S.nodes.has(id); });
+      renderTree();
+      renderTabs();
+      updateTargetLabel();
+      persistTabs();
+    }
 
     var curId = S.currentId;
     if (curId) {
@@ -1315,8 +1420,9 @@
         if (next && S.nodes.has(next)) await openFile(S.nodes.get(next));
       } else {
         var curPath = S.paths.get(curId);
-        if (curPath && Object.prototype.hasOwnProperty.call(writes, curPath)) {
-          var text = writes[curPath];
+        var fullCur = curPath ? (projectPath ? projectPath + '/' + curPath : curPath) : '';
+        if (fullCur && Object.prototype.hasOwnProperty.call(writes, fullCur)) {
+          var text = writes[fullCur];
           var vs = { cursor: cm.getDoc().getCursor(), scroll: cm.getScrollInfo().top };
           setEditorText(text);
           S.savedText = text;
@@ -1361,31 +1467,56 @@
     }
   }
 
+  /**
+   * Absolute path of the current project inside the filebridge tree, used as
+   * Python's working directory (its '/' is still the filebridge root).
+   */
+  function currentProjectPath() {
+    return S.pname ? (ROOT_NAME + '/' + S.pname) : '';
+  }
+
+  /**
+   * Snapshot the WHOLE filebridge tree for Python.
+   *
+   * Python's os root must be the filebridge IndexedDB root, so loading only
+   * the current project is no longer enough. Every folder and file name is
+   * included; text files carry their Blob (read lazily by runtime.setProject)
+   * and binaries / oversized files are metadata-only. Paths are absolute from
+   * the filebridge root ('/PyEditor/项目/main.py'); the current project is
+   * passed separately as the working directory so relative open() paths keep
+   * working exactly as before.
+   */
   async function snapshotForRun() {
+    var all = await Store.listTree(Store.ROOT);
+    var byId = Object.create(null);
+    all.forEach(function (n) { byId[n.id] = n; });
+    var cache = Object.create(null);
+    cache[Store.ROOT] = '';
+    function fullPath(id) {
+      if (cache[id] !== undefined) return cache[id];
+      var n = byId[id];
+      if (!n) return null;
+      var parent = fullPath(n.parent);
+      var p = parent === null ? null : (parent ? parent + '/' + n.name : n.name);
+      cache[id] = p;
+      return p;
+    }
     var files = [];
-    var nodes = [];
-    S.nodes.forEach(function (n) {
-      var p = S.paths.get(n.id);
-      if (p == null) return;
-      nodes.push({ n: n, p: p });
-    });
-    if (!nodes.length) {
-      await reloadTree();
-      S.nodes.forEach(function (n) {
-        var p = S.paths.get(n.id);
-        if (p != null) nodes.push({ n: n, p: p });
-      });
-    }
-    for (var i = 0; i < nodes.length; i++) {
-      var it = nodes[i];
-      if (it.n.type === 'folder') {
-        files.push({ path: it.p, type: 'folder' });
-      } else {
-        var node = await Store.get(it.n.id);
-        var blob = Store.blobOf(node);
-        if (blob) files.push({ path: it.p, type: 'file', blob: blob });
+    all.forEach(function (n) {
+      var p = fullPath(n.id);
+      if (p === null || p === '') return;
+      if (n.type === 'folder') {
+        files.push({ path: '/' + p, type: 'folder' });
+        return;
       }
-    }
+      var blob = Store.blobOf(n);
+      if (blob && blob.size <= PY_TEXT_SNAPSHOT_MAX) {
+        files.push({ path: '/' + p, type: 'file', blob: blob });
+      } else {
+        // Still visible to os.listdir / os.path.exists, but not read as text.
+        files.push({ path: '/' + p, type: 'file', metaOnly: true });
+      }
+    });
     return files;
   }
 
@@ -1415,7 +1546,7 @@
       if (!(await ensureRuntime())) return;
       var files = await snapshotForRun();
       S.capture = 'output';
-      var r = await RT.runFile(files, entry);
+      var r = await RT.runFile(files, entry, currentProjectPath());
       emit('output', '\n[完成 ' + r.ms + ' ms]\n', 'ok');
       setStatus(RT.versionLabel(), 'ok');
     } catch (e) {
@@ -1501,7 +1632,7 @@
       prevCapture = S.capture;
       S.capture = 'repl';
       if (!RT.projectLoaded) {
-        try { await RT.setProject(await snapshotForRun()); } catch (e) { /* ignore */ }
+        try { await RT.setProject(await snapshotForRun(), currentProjectPath()); } catch (e) { /* ignore */ }
       }
       // 让 UI 先画出这一行，再跑同步的 Python
       await new Promise(function (r) { setTimeout(r, 0); });
@@ -1744,14 +1875,27 @@
   function setupViewport() {
     var vv = window.visualViewport;
     if (!vv) return;
-    var update = function () {
+    var lastH = 0;
+    var refreshTimer = 0;
+    var update = function (force) {
+      var h = Math.round(vv.height);
+      // `scroll` fires continuously while the soft keyboard animates. Only
+      // react when the visible height really changed, and debounce the
+      // CodeMirror refresh instead of calling it on every viewport scroll
+      // (that was what made the editor viewport jump during typing).
+      if (!force && h === lastH) return;
+      lastH = h;
       document.documentElement.style.setProperty('--app-h', vv.height + 'px');
-      if (cm) cm.refresh();
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(function () {
+        refreshTimer = 0;
+        if (cm) { cm.refresh(); updateScrollPastEnd(true); }
+      }, 140);
     };
-    vv.addEventListener('resize', update);
-    vv.addEventListener('scroll', update);
-    window.addEventListener('orientationchange', function () { setTimeout(update, 250); });
-    update();
+    vv.addEventListener('resize', function () { update(false); });
+    vv.addEventListener('scroll', function () { update(false); });
+    window.addEventListener('orientationchange', function () { setTimeout(function () { update(true); }, 250); });
+    update(true);
   }
 
   function toggleSidebar() {
@@ -1776,10 +1920,24 @@
     if (cm) cm.refresh();
   }
 
-  function toggleOutputFull() {
+  /** Enter/leave the terminal/output "focus" fullscreen state (CSS driven). */
+  function setOutputFull(on) {
     var main = $('#main');
-    main.classList.toggle('output-full');
+    on = !!on;
+    if (on && $('#output-panel').classList.contains('collapsed')) {
+      applyPanelCollapsed(false, true);
+    }
+    main.classList.toggle('output-full', on);
+    var btn = $('#panel-full');
+    if (btn) {
+      btn.title = on ? '退出全屏' : '输出区全屏';
+      btn.textContent = on ? '⤡' : '⤢';
+    }
     setTimeout(function () { if (cm) cm.refresh(); }, 60);
+  }
+
+  function toggleOutputFull() {
+    setOutputFull(!$('#main').classList.contains('output-full'));
   }
 
   function setupSplitter() {
@@ -1797,8 +1955,24 @@
     }
     function move(ev) {
       if (!dragging) return;
+      var main = $('#main');
+      var mr = main.getBoundingClientRect();
       var h = startH + (startY - ev.clientY);
-      var max = window.innerHeight - 140;
+      // Dragging the splitter all the way to the top of the workspace means
+      // "give me the whole terminal": switch to the same fullscreen state as
+      // the ⤢ button instead of stopping 140px short at a tall-but-not-full
+      // panel. The previous height stays in --out-h / localStorage, so
+      // leaving fullscreen restores it.
+      if (ev.clientY <= mr.top + 28 || h >= mr.height - 12) {
+        dragging = false;
+        try { sp.releasePointerCapture && sp.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+        // Discard intermediate drag heights so leaving fullscreen returns to
+        // the height the panel had before this gesture.
+        document.documentElement.style.setProperty('--out-h', startH + 'px');
+        setOutputFull(true);
+        return;
+      }
+      var max = Math.max(84, mr.height - 100);
       h = Math.max(84, Math.min(max, h));
       document.documentElement.style.setProperty('--out-h', h + 'px');
       if (cm) cm.refresh();
@@ -1994,7 +2168,7 @@
       if (document.visibilityState === 'hidden' && S.currentId) saveNow();
     });
     window.addEventListener('resize', function () {
-      if (cm) { cm.refresh(); updateScrollPastEnd(); }
+      if (cm) { cm.refresh(); updateScrollPastEnd(true); }
     });
   }
 

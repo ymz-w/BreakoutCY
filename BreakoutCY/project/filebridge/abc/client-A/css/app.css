@@ -358,8 +358,45 @@ body.scrolled .logo { width: 24px; height: 24px; border-radius: 7px; font-size: 
 .select-tools button:active,
 .select-actions button:active { background: rgba(255, 255, 255, 0.14); }
 .select-actions button.primary { background: #0e639c; border-color: #1177bb; color: #fff; }
+.select-actions button.danger { color: #ffb3ba; border-color: rgba(255, 93, 108, 0.45); }
 .select-actions button:disabled,
 .select-tools button:disabled { opacity: 0.45; }
+
+/* Inline confirmation for deleting the whole multi-selection. */
+.select-confirm {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 8px 9px;
+    border: 1px solid rgba(255, 93, 108, 0.4);
+    border-radius: 10px;
+    background: rgba(255, 93, 108, 0.08);
+}
+.select-confirm[hidden] { display: none; }
+.select-confirm-msg {
+    flex: 1 1 100%;
+    color: #ffd1d6;
+    font-size: 12px;
+    line-height: 1.55;
+}
+.select-confirm-msg.bad { color: #ff9aa4; }
+.select-confirm button {
+    padding: 6px 11px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--panel-3, #1d2734);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+}
+.select-confirm button.danger {
+    border-color: rgba(255, 93, 108, 0.55);
+    background: rgba(255, 93, 108, 0.16);
+    color: #ffc4ca;
+}
+.select-confirm button:disabled { opacity: 0.5; }
 
 .row-check {
     flex: 0 0 auto;
@@ -2124,6 +2161,38 @@ body.vscode.editing .fab-wrap { display: none; }
     -webkit-user-select: none;
     cursor: grab;
 }
+
+/* Image paging arrows in the normal (non-fullscreen) viewer. */
+.image-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 4;
+    width: 46px;
+    height: 76px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 14px;
+    background: rgba(10, 14, 20, 0.58);
+    color: #fff;
+    font-family: var(--font-mono, monospace);
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+.image-nav.image-prev { left: 10px; }
+.image-nav.image-next { right: 10px; }
+.image-nav:active { background: rgba(30, 40, 55, 0.82); }
+.image-nav:disabled { opacity: 0.22; cursor: default; }
+/* Focus / fullscreen mode keeps the picture clean: no paging arrows. */
+.editor-media.media-fs .image-nav { display: none; }
+.preview-modal.fs-css .image-nav { display: none; }
 
 /* Non-modal download queue */
 .download-panel {
