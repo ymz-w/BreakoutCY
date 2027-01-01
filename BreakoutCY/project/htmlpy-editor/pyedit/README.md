@@ -44,6 +44,20 @@
 > 说明：Python 运行时仍只把**文本文件**放进虚拟文件系统；二进制文件请继续在文件桥里处理。
 > 写回发生在一次运行 / 一段终端代码执行完之后；运行过程中文件树要等这次执行结束才刷新。
 
+### 0.3 本轮迭代（终端布局 / 自动全屏 / os 根目录 / 粘贴与视口）
+
+| | 现在 |
+|---|---|
+| 终端输入条 | 从面板底部移到**终端标题栏（输出/终端标签栏）正下方**，输入框与发送按钮紧接标题栏，日志区在其下方滚动；软键盘弹出时不再被底部输入条挡住 |
+| 终端自动全屏 | 向上拖动分隔条到工作区顶部（或面板高度接近整个工作区）时**自动进入全屏**，与标题栏 `⤢` 是同一个 `output-full` 状态；退出后恢复拖动前的高度 |
+| `os` 根目录 | Python 虚拟文件系统的 `/` 改为**文件桥 IndexedDB 根目录（本机文件）**：`os.listdir("/")` 能看到所有根目录，`os.getcwd()` 返回当前项目绝对路径（如 `/PyEditor/示例项目`），相对路径仍按当前项目解析，`..` 与绝对路径可访问共享库内其它项目/文件夹 |
+| `open()` | 与 `os` 共用同一棵文件桥虚拟文件系统：相对路径仍在当前项目内；支持 `/绝对路径` 和 `../其它项目/...`（不能越出文件桥根目录）；文本文件改动在本次运行 / 终端代码结束时统一回写对应 IndexedDB 节点 |
+| 原生键盘粘贴 | `paste` / `beforeinput(insertFromPaste)` 没有携带 `clipboardData` / `dataTransfer` 时，阻止 contenteditable 原生插入，改用 Clipboard API 读取纯文本后走统一的 `replaceSelection` 路径；保留正常空行、统一换行，不再出现行间空行。长按浏览器粘贴仍走同一路径 |
+| 编辑视口抖动 | `scrollPastEnd` 的底部 padding 从每次按键同步重算改为下一帧按几何变化重算；`visualViewport` 滚动不再每次触发 `CodeMirror.refresh()`，改为可见高度真正变化后延迟刷新 |
+| 中文速查 | 新增「open / os 与 IndexedDB（特殊处理）」分组：存储位置、根目录/当前目录、绝对路径与 `..`、模式、`os` 支持范围、回存时机、二进制与大文件限制、并发写入说明；同步修正旧的占位模块说明 |
+
+> `os` / `open` 仍然只处理**文本文件**。二进制文件、以及单个超过 16MB 的文本文件只出现在 `os.listdir()` / `os.path.exists()` 的元信息里，不能用 Python `open()` 读写或 `os.rename()` 改名；请在文件桥里处理。文本快照在每次「运行」时读取整个文件桥；终端首次执行代码且尚未加载快照时也会读取。运行/终端代码期间外部页面写入不会进入本次快照。
+
 **为什么放弃 Pyodide**：那台平板的 WebView 是 Chrome 80。Pyodide 0.26.4 跑不了，原因有两个（都在自检里有对应错误）：
 
 1. `pyodide.asm.js` 里有 17 处 `||=` / `&&=` / `??=`（ES2021 逻辑赋值，Chrome 85+ 才支持）。
@@ -195,8 +209,10 @@ Skulpt 是 **Python 3 子集**，不是 CPython：
   `import` 时会抛 `NotImplementedError`；`typing` / `enum` / `dataclasses` 没有。
   `os` 由本编辑器替换为基于项目文件系统的实现（见 0.2），仅覆盖常用文件操作。
 - **没有第三方库**：numpy、pandas、requests 等一概没有（离线、无 wasm）。
-- **文件读写范围**：`open()` 只能访问当前项目里的文本文件（项目内相对路径），不支持 `encoding=` 参数；
-  二进制文件和项目外的真实本机文件仍不能通过 Python 读写。写入会在本次运行结束后统一落库。
+- **文件读写范围**：`open()` 与 `os` 读写文件桥共享库里的文本文件。相对路径以当前项目目录为当前目录；
+  `/...` 从文件桥根目录开始，`../` 可访问库内其它项目但不能越过根目录。`encoding / errors / newline`
+  参数会被接受但忽略（统一按 UTF-8 文本处理）。二进制文件、超过 16MB 的文本文件以及设备上的真实本机文件
+  仍不能通过 Python 读写。写入会在本次运行 / 终端代码结束后统一落库。
 - **没有超时之外的打断**：超时检查是唯一的保护（默认 30 秒，可改时长或关闭）；超时后点「重置」再改代码。
   设为「不限制」后真死循环会卡住页面，只能刷新。
 - **运行时不即时回写**：Python 在虚拟环境里新建/修改的文件要等本次运行 / 终端代码执行结束才存回
@@ -229,6 +245,7 @@ python test/browser.migrate.py  # Playwright：迁移页（只读旧库、去重
 python test/browser.features.py # Playwright：顶栏快捷符号/缩进/粘贴/前缀高亮/超时设置
 python test/browser.fs.py       # Playwright：open()/os 文件读写与 IndexedDB 写回
 python test/browser.layout.py   # Playwright：状态徽标位置/终端彻底收起/滚到底行为
+python test/browser.iteration.py # Playwright：终端输入条位置/拖到顶全屏/无 clipboardData 粘贴/os 根目录
 ```
 
 Playwright 测试需要本机安装 Edge（`channel='msedge'`）。它们只是开发期验证，不影响交付物。
@@ -256,7 +273,7 @@ Playwright 测试需要本机安装 Edge（`channel='msedge'`）。它们只是�
 |---|---|
 | 打开空白 / 「无法打开本机文件库」 | 不是 `file://`，或浏览器禁止 IndexedDB；看 `selftest.html` |
 | 首次运行/终端一直「加载运行时」 | 检查 `vendor/skulpt/` 两个文件是否拷全；看 `selftest.html` 的 `<script>` 一项 |
-| `NotImplementedError: xxx is not yet implemented in Skulpt` | 该标准库模块在 Skulpt 里是占位（json/os/functools/glob），换个写法 |
+| `NotImplementedError: xxx is not yet implemented in Skulpt` | 该标准库模块在 Skulpt 里是占位（json/functools/glob），换个写法；`os` 已由 PyEdit 替换为 IndexedDB 文件操作实现 |
 | `ImportError: No module named xxx` | 项目里没有这个 `.py`，或该模块 Skulpt 不支持（typing/enum/dataclasses…） |
 | 终端里 `import` 项目模块失败 | 先「运行」一次让项目文件进内存，或在项目里执行；终端只认上一次运行的项目快照 |
 | 死循环 / 卡住 | 默认 30 秒后会报「执行超时」；若把「⋯ → 死循环检查」设成了「不限制」则只能刷新页面；点终端「重置」可清空终端环境 |

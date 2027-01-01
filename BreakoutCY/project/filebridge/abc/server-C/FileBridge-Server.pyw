@@ -455,6 +455,90 @@ def list_dir(path_str: str) -> dict:
     }
 
 
+def search_dir(path_str: str, query: str, max_depth=3) -> dict:
+    """Deep, read-only filename search below path_str.
+
+    `max_depth` counts folder levels BELOW the starting folder:
+      0 = only the entries currently listed, 1 = also direct subfolders, ...
+    Folders whose own name matches are returned as well, so the A side can
+    jump straight to them.  The walk is clamped (depth <= 20, at most 2000
+    folders scanned and 500 hits), which keeps a deep search from locking the
+    server or flooding the tablet when a broad keyword matches everything.
+    """
+    path_str = (path_str or "").strip()
+    q = (query or "").strip().casefold()
+    try:
+        depth = int(max_depth)
+    except (TypeError, ValueError):
+        depth = 3
+    depth = max(0, min(depth, 20))
+    result = {
+        "kind": "search",
+        "path": path_str,
+        "query": query or "",
+        "depth": depth,
+        "entries": [],
+        "scannedDirs": 0,
+        "truncated": False,
+    }
+    if not q:
+        return result
+
+    # At "This PC" only the drive / quick-location names are searchable.
+    # Walking whole drives here would be an accidental full-disk scan.
+    if not path_str:
+        for item in list_dir("")["entries"]:
+            if q in str(item.get("name") or "").casefold():
+                item = dict(item)
+                item["searchParent"] = ""
+                result["entries"].append(item)
+        return result
+
+    root = Path(path_str)
+    if not root.exists():
+        raise FileNotFoundError(path_str)
+    if root.is_file():
+        if q in root.name.casefold():
+            item = describe(root, "file")
+            item["searchParent"] = str(root.parent)
+            result["entries"].append(item)
+        return result
+
+    queue = [(root, 0)]
+    visited = set()
+    while queue:
+        folder, level = queue.pop(0)
+        real = os.path.normcase(os.path.realpath(str(folder)))
+        if real in visited:
+            continue
+        visited.add(real)
+        result["scannedDirs"] = len(visited)
+        if len(visited) > 2000:
+            result["truncated"] = True
+            break
+        try:
+            children = list(folder.iterdir())
+        except OSError:
+            continue
+        for child in children:
+            try:
+                entry = describe(child)
+            except OSError:
+                continue
+            if q in str(entry.get("name") or "").casefold():
+                hit = dict(entry)
+                hit["searchParent"] = str(folder)
+                result["entries"].append(hit)
+                if len(result["entries"]) >= 500:
+                    result["truncated"] = True
+                    break
+            if entry.get("type") == "dir" and level < depth:
+                queue.append((child, level + 1))
+        if result["truncated"]:
+            break
+    return result
+
+
 # -------------------------------------------------------------------- http
 class Handler(BaseHTTPRequestHandler):
     server_version = "FileBridge/" + VERSION
@@ -615,12 +699,13 @@ class Handler(BaseHTTPRequestHandler):
                         "quick": quick_locations(),
                         "features": [
                             "open", "stat", "clipboard", "transfer", "c-proxy",
+                            "batch-delete", "deep-search",
                         ],
                         "endpoints": [
                             "/api/list", "/api/stat", "/api/download", "/api/upload",
                             "/api/mkdir", "/api/newfile", "/api/rename", "/api/move",
                             "/api/delete", "/api/read", "/api/write", "/api/clipboard",
-                            "/api/open", "/api/c/list", "/api/transfer",
+                            "/api/open", "/api/c/list", "/api/transfer", "/api/search",
                         ],
                     }
                 )
@@ -635,6 +720,13 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/list":
                 self._json({"ok": True, **list_dir(qs.get("path", [""])[0])})
+                return
+            if path == "/api/search":
+                self._json({"ok": True, **search_dir(
+                    qs.get("path", [""])[0],
+                    qs.get("q", [""])[0],
+                    qs.get("depth", ["3"])[0],
+                )})
                 return
             if path == "/api/stat":
                 raw = (qs.get("path") or [""])[0]
@@ -1078,8 +1170,15 @@ class Handler(BaseHTTPRequestHandler):
         paths = data.get("paths")
         if not isinstance(paths, list) or not paths:
             raise ValueError("缺少 paths")
+        if len(paths) > 2000:
+            raise ValueError("一次最多删除 2000 项，请分批操作")
         results = []
-        for raw in paths[:100]:
+        seen = set()
+        for raw in paths:
+            raw_key = str(raw)
+            if raw_key in seen:
+                continue
+            seen.add(raw_key)
             p = Path(str(raw))
             try:
                 if p.parent == p:
@@ -1094,7 +1193,13 @@ class Handler(BaseHTTPRequestHandler):
                     results.append({"path": str(p), "ok": False, "error": "不存在"})
             except Exception as exc:
                 results.append({"path": str(p), "ok": False, "error": str(exc)})
-        self._json({"ok": True, "results": results})
+        deleted = sum(1 for item in results if item.get("ok"))
+        self._json({
+            "ok": True,
+            "results": results,
+            "deleted": deleted,
+            "failed": len(results) - deleted,
+        })
 
     # ---- "open on this PC" -------------------------------------------
     def _open_path(self, data: dict):

@@ -325,6 +325,18 @@
         return this._json('/api/list', { params: { path: path || '' }, device: device });
     };
 
+    /** Deep filename search below `path` (maxDepth folder levels below it). */
+    Api.prototype.search = function (path, query, maxDepth, device) {
+        return this._json('/api/search', {
+            params: {
+                path: path || '',
+                q: query || '',
+                depth: (maxDepth === undefined || maxDepth === null) ? 3 : maxDepth,
+            },
+            device: device,
+        });
+    };
+
     Api.prototype.stat = function (path, device) {
         return this._json('/api/stat', { params: { path: path }, device: device });
     };

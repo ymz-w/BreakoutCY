@@ -100,7 +100,7 @@
 
   <div id="searchRow" class="search-row" hidden>
     <svg class="ic"><use href="#i-search"/></svg>
-    <input id="searchInput" type="search" placeholder="搜索当前列表…" autocomplete="off">
+    <input id="searchInput" type="search" placeholder="搜索当前目录及子目录…" autocomplete="off">
     <button id="searchClose" class="icon-btn small" type="button" aria-label="关闭搜索">
       <svg class="ic"><use href="#i-close"/></svg>
     </button>
@@ -150,6 +150,7 @@
           <button id="selectClear" type="button">取消选择</button>
         </div>
         <div id="selectActions" class="select-actions"></div>
+        <div id="selectConfirm" class="select-confirm" hidden></div>
       </div>
       <div id="list" class="list"></div>
       <div id="empty" class="empty" hidden></div>
@@ -245,6 +246,8 @@
   </div>
   <label class="field"><span>最大文件打开限制（MB，0 = 无限制）</span><input id="setPreviewMax" type="number" inputmode="numeric" min="0" step="1" value="10"></label>
   <p class="hint">超过限制的图片 / 视频 / PDF / Office 等文件不会打开；文本文档固定只显示前 1 MB，不受此项影响。默认 10 MB，0 = 无限制。</p>
+  <label class="field"><span>搜索最大深度（层，0 = 仅当前目录）</span><input id="setSearchDepth" type="number" inputmode="numeric" min="0" max="20" step="1" value="3"></label>
+  <p class="hint">搜索会从当前目录开始，向下进入子文件夹查找名称匹配的文件和文件夹。默认 3 层（不含当前目录本身），最大 20 层；0 表示只筛当前列表。深度越大，远程搜索越慢。</p>
   <button id="dbRepair" class="secondary block-btn" type="button">检查并修复本机文件</button>
   <p class="hint">先在 B 端双击 setup.bat。A 端只需能访问 B 端的 8070 端口；下载的文件保存在本机 IndexedDB，可离线使用。</p>
   <button id="settingsClose" class="secondary block-btn" type="button">收起</button>

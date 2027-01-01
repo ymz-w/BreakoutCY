@@ -336,6 +336,33 @@
         img.className = 'preview-image';
         img.draggable = false;
         wrap.appendChild(img);
+        /*
+         * Image paging in the normal (non-fullscreen) viewer. The caller
+         * supplies the sequence in the list's CURRENT sort order; the two
+         * buttons sit on the left/right edges and are hidden by CSS while the
+         * viewer is in fullscreen / focus mode. They are real buttons so they
+         * remain reachable by touch and keyboard, with disabled states at the
+         * first / last image.
+         */
+        if (this.opts && typeof this.opts.onImageNav === 'function') {
+            var mkNav = function (dir, cls, label, glyph, enabled) {
+                var b = el('button', 'image-nav ' + cls, glyph);
+                b.type = 'button';
+                b.title = label;
+                b.setAttribute('aria-label', label);
+                b.disabled = !enabled;
+                // Do not let the pan/zoom pointer handlers swallow the tap.
+                b.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
+                b.addEventListener('click', function (ev) {
+                    ev.stopPropagation();
+                    ev.preventDefault();
+                    if (!b.disabled) { self.opts.onImageNav(dir); }
+                });
+                wrap.appendChild(b);
+            };
+            mkNav(-1, 'image-prev', '上一张图片', '<', !!this.opts.imageHasPrev);
+            mkNav(1, 'image-next', '下一张图片', '>', !!this.opts.imageHasNext);
+        }
         this.body.innerHTML = '';
         this.body.appendChild(wrap);
 

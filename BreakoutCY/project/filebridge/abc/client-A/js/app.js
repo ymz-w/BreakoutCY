@@ -19,6 +19,9 @@
     var DEVICE_KEY = 'fb.device';
     var REMOTE_PATHS_KEY = 'fb.remotePaths';
     var PREVIEW_MAX_KEY = 'fb.previewMaxMB';
+    var SEARCH_DEPTH_KEY = 'fb.searchDepth';
+    var DEFAULT_SEARCH_DEPTH = 3;
+    var MAX_SEARCH_DEPTH = 20;
     var SORT_KEY = 'fb.sortKey';
     var SORT_DIR_KEY = 'fb.sortDir';
     // 最大文件打开限制：用户在设置里自定义，默认 10 MB，0 = 不限制。
@@ -133,6 +136,17 @@
         dlSession: 0,
         entries: [],
         search: '',
+        // Deep-search state. searchResults is replaced atomically per query;
+        // while it is null the list falls back to filtering the current folder.
+        searchResults: null,
+        _searchSeq: 0,
+        _searching: false,
+        _searchKeyDone: '',
+        _shownEntries: [],
+        _viewerImages: [],
+        _viewerImageIndex: -1,
+        _viewerNavBusy: false,
+        batchDelete: null,
         sortKey: 'name',
         sortDir: 'asc',
         // Per-folder list scroll positions (in memory). Entries are pruned to
@@ -207,6 +221,7 @@
                 actionClose: $('actionClose'),
                 settingsSheet: $('settingsSheet'), settingsClose: $('settingsClose'),
                 setHost: $('setHost'), setPort: $('setPort'), setPreviewMax: $('setPreviewMax'),
+                setSearchDepth: $('setSearchDepth'), selectConfirm: $('selectConfirm'),
                 clipboardClose: $('clipboardClose'),
                 setStatus: $('setStatus'), testBtn: $('testBtn'), saveConnectBtn: $('saveConnectBtn'),
                 infoServer: $('infoServer'), infoVersion: $('infoVersion'), infoStorage: $('infoStorage'),
@@ -332,14 +347,19 @@
             }
             this.el.searchInput.addEventListener('input', function () {
                 self.search = self.el.searchInput.value.trim();
+                // A new query invalidates the previous deep result immediately.
+                self.searchResults = null;
+                self._searchKeyDone = '';
+                self._searchSeq += 1;
+                self._searching = false;
                 // Debounce: filtering re-renders the whole explorer, and a
                 // keystroke-triggered full render was a source of jank on big
                 // folders.
                 if (self._searchTimer) { clearTimeout(self._searchTimer); }
                 self._searchTimer = setTimeout(function () {
                     self._searchTimer = 0;
-                    self.renderList();
-                }, 120);
+                    self.runDeepSearch();
+                }, 160);
             });
             this.el.bannerBtn.addEventListener('click', function () {
                 if (!self.connected) { self.openSettings(); }
@@ -442,6 +462,14 @@
                 });
                 this.el.setPreviewMax.addEventListener('change', function () {
                     self.savePreviewMax();
+                });
+            }
+            if (this.el.setSearchDepth) {
+                this.el.setSearchDepth.addEventListener('input', function () {
+                    self.saveSearchDepth(true);
+                });
+                this.el.setSearchDepth.addEventListener('change', function () {
+                    self.saveSearchDepth();
                 });
             }
 
@@ -575,6 +603,7 @@
             this.el.setHost.value = host;
             this.el.setPort.value = port;
             if (this.el.setPreviewMax) { this.el.setPreviewMax.value = this.previewLimitMB(); }
+            if (this.el.setSearchDepth) { this.el.setSearchDepth.value = this.searchDepth(); }
             this.configured = !!host;
             if (host) {
                 API.setBase(host, port);
@@ -750,27 +779,42 @@
         metaText(entry) {
             var time = this.entryTime(entry);
             var timeText = time ? '  ·  ' + fmtDate(time) : '';
+            // Deep-search hits show where they live, so two same-named files
+            // in different subfolders can be told apart before opening.
+            var where = entry && (entry.searchParent || entry.searchLocation);
+            var whereText = where ? '  ·  ' + where : '';
             if (entry.type === 'file') {
                 var sizeText = (entry.size === null || entry.size === undefined)
                     ? '—' : fmtSize(entry.size);
-                return sizeText + timeText;
+                return sizeText + timeText + whereText;
             }
             if (entry.type === 'drive') { return '本地磁盘'; }
-            return '文件夹' + timeText;
+            return '文件夹' + timeText + whereText;
         },
 
         // -------------------------------------------------------- multi-select
         visibleEntries() {
             var query = this.search.toLowerCase();
-            var entries = this.entries.filter(function (e) {
-                return !query || String(e.name).toLowerCase().indexOf(query) !== -1;
-            });
+            var entries;
+            if (!query) {
+                entries = this.entries;
+            } else if (this.searchResults) {
+                // Deep results already contain the current folder's hits as
+                // well as descendants; keep a single list to avoid duplicates.
+                entries = this.searchResults;
+            } else {
+                entries = this.entries.filter(function (e) {
+                    return String(e.name).toLowerCase().indexOf(query) !== -1;
+                });
+            }
             return this.sortEntries(entries);
         },
 
         selectedEntries() {
             var self = this;
-            return this.entries.filter(function (e) {
+            var source = (this._shownEntries && this._shownEntries.length)
+                ? this._shownEntries : this.entries;
+            return source.filter(function (e) {
                 return !!self.selSet[self.rowKey(e)];
             });
         },
@@ -782,6 +826,7 @@
             this.selSet = {};
             this.ops = null;
             this.selected = null;
+            this.batchDelete = null;
             if (this.el.selectBtn) { this.el.selectBtn.classList.toggle('active', on); }
             this.renderList();
             if (on) { this.toast('多选模式：点击行选择，再使用上方批量操作'); }
@@ -789,6 +834,7 @@
 
         clearSelection(redraw) {
             this.selSet = {};
+            this.batchDelete = null;
             if (redraw) {
                 this.refreshSelectionRows();
                 this.updateSelectBar();
@@ -799,6 +845,7 @@
         exitSelectModeQuiet(redraw) {
             this.selectMode = false;
             this.selSet = {};
+            this.batchDelete = null;
             if (this.el.selectBtn) { this.el.selectBtn.classList.remove('active'); }
             this.updateSelectBar();
             // Rows rendered in selection mode have checkboxes and no action
@@ -824,6 +871,7 @@
 
         toggleSelect(entry, key, row) {
             if (!this.selectMode) { return; }
+            this.batchDelete = null;
             if (this.selSet[key]) { delete this.selSet[key]; }
             else { this.selSet[key] = true; }
             var picked = !!this.selSet[key];
@@ -838,6 +886,7 @@
 
         selectAllVisible() {
             if (!this.selectMode) { return; }
+            this.batchDelete = null;
             var self = this;
             this.visibleEntries().forEach(function (e) { self.selSet[self.rowKey(e)] = true; });
             this.refreshSelectionRows();
@@ -850,14 +899,12 @@
             bar.hidden = !this.selectMode;
             if (!this.selectMode) {
                 if (this.el.selectActions) { this.el.selectActions.innerHTML = ''; }
+                this.renderBatchDeleteConfirm();
                 return;
             }
             var self = this;
             var selected = this.selectedEntries();
-            var q = this.search.toLowerCase();
-            var visibleCount = this.entries.filter(function (e) {
-                return !q || String(e.name).toLowerCase().indexOf(q) !== -1;
-            }).length;
+            var visibleCount = this.visibleEntries().length;
             if (this.el.selectCount) {
                 this.el.selectCount.textContent = '已选 ' + selected.length + ' 项';
             }
@@ -867,7 +914,11 @@
             var box = this.el.selectActions;
             if (!box) { return; }
             box.innerHTML = '';
-            if (!selected.length) { return; }
+            if (!selected.length) {
+                this.batchDelete = null;
+                this.renderBatchDeleteConfirm();
+                return;
+            }
 
             var add = function (label, cls, fn) {
                 var b = el('button', cls || '', label);
@@ -898,6 +949,132 @@
                 add('导入到 ' + this.devLabel(), '', function () {
                     self.batchImportDev(selected, 'b');
                 });
+            }
+            if (this.seg === 'b' || this.seg === 'local') {
+                add('删除', 'danger', function () { self.startBatchDelete(selected); });
+            }
+            this.renderBatchDeleteConfirm();
+        },
+
+        /* ------------------------------------------ multi-select batch delete
+         *
+         * Confirmation lives INSIDE the select bar (normal flow), never in a
+         * positioned modal: the tablet WebView does not reliably paint those.
+         * Local IndexedDB rows go through DB.removeMany (one atomic
+         * transaction); B/C rows use the server's batch /api/delete, chunked
+         * so older servers that accepted 100 paths keep working.
+         */
+        renderBatchDeleteConfirm() {
+            var box = this.el.selectConfirm;
+            if (!box) { return; }
+            var st = this.batchDelete;
+            if (!this.selectMode || !st) {
+                box.hidden = true;
+                box.innerHTML = '';
+                return;
+            }
+            var self = this;
+            box.hidden = false;
+            box.innerHTML = '';
+            var msg = el('span', 'select-confirm-msg',
+                st.error
+                    ? ('删除失败：' + st.error)
+                    : ('确定删除所选 ' + st.entries.length + ' 项？' +
+                       (st.entries.some(function (e) { return e.type === 'folder' || e.type === 'dir'; })
+                           ? '文件夹会连同其中全部内容一起删除。' : '') + '不可恢复。'));
+            if (st.error) { msg.classList.add('bad'); }
+            box.appendChild(msg);
+            var yes = el('button', 'danger', st.busy ? '正在删除…' : ('确认删除 ' + st.entries.length + ' 项'));
+            yes.type = 'button';
+            yes.disabled = !!st.busy;
+            yes.addEventListener('click', function () { self.doBatchDelete(); });
+            box.appendChild(yes);
+            var no = el('button', '', '取消');
+            no.type = 'button';
+            no.disabled = !!st.busy;
+            no.addEventListener('click', function () {
+                self.batchDelete = null;
+                self.renderBatchDeleteConfirm();
+            });
+            box.appendChild(no);
+        },
+
+        startBatchDelete(entries) {
+            if (this.seg === 'path') {
+                this.toast('设备存储是只读的，不能删除', true);
+                return;
+            }
+            var local = this.seg === 'local';
+            var list = (entries || []).filter(function (e) {
+                if (!e) { return false; }
+                if (e.type === 'drive') { return false; }
+                if (local && e.id === DB.ROOT) { return false; }
+                if (!local && !e.path) { return false; }
+                return true;
+            });
+            if (!list.length) {
+                this.toast('所选项目不能删除', true);
+                return;
+            }
+            this.batchDelete = { entries: list, busy: false, error: '' };
+            this.renderBatchDeleteConfirm();
+        },
+
+        async doBatchDelete() {
+            var st = this.batchDelete;
+            if (!st || st.busy) { return; }
+            var seg = this.seg;
+            var entries = st.entries.slice();
+            st.busy = true;
+            st.error = '';
+            this.renderBatchDeleteConfirm();
+            var deleted = 0;
+            var failures = [];
+            try {
+                if (seg === 'b') {
+                    if (!this.connected) {
+                        throw new Error(this.devLabel() + '未连接');
+                    }
+                    var dev = this.devId();
+                    var paths = entries.map(function (e) { return e.path; });
+                    for (var i = 0; i < paths.length; i += 100) {
+                        var chunk = paths.slice(i, i + 100);
+                        var r = await API.remove(chunk, dev);
+                        var results = r && r.results;
+                        if (!results) {
+                            deleted += chunk.length;
+                            continue;
+                        }
+                        results.forEach(function (x) {
+                            if (x && x.ok) { deleted += 1; }
+                            else { failures.push(((x && x.path) || '') + '：' + ((x && x.error) || '删除失败')); }
+                        });
+                    }
+                } else {
+                    var ids = entries.filter(function (e) {
+                        return e.id && e.id !== DB.ROOT;
+                    }).map(function (e) { return e.id; });
+                    deleted = await DB.removeMany(ids);
+                }
+            } catch (err) {
+                failures.push((err && err.message) ? err.message : String(err));
+            }
+            st.busy = false;
+            if (deleted > 0 || !failures.length) {
+                this.batchDelete = null;
+                this.toast('已删除 ' + deleted + ' 项' +
+                    (failures.length ? '，' + failures.length + ' 项失败：' + failures[0] : ''),
+                    failures.length > 0);
+                this.exitSelectModeQuiet(false);
+                if (seg === 'b') { this.loadB(this.bPath); }
+                else {
+                    this.loadLocal(this.localParent);
+                    this.updateStorage();
+                }
+            } else {
+                st.error = failures[0] || '删除失败';
+                this.renderBatchDeleteConfirm();
+                this.toast('删除失败：' + st.error, true);
             }
         },
 
@@ -1247,6 +1424,50 @@
         previewLimitBytes() {
             var mb = this.previewLimitMB();
             return mb <= 0 ? 0 : Math.round(mb * 1024 * 1024);
+        },
+
+        // ------------------------------------------------- deep search depth
+        /** Max folder levels to descend while searching (0 = current folder). */
+        searchDepth() {
+            var raw = null;
+            try { raw = localStorage.getItem(SEARCH_DEPTH_KEY); } catch (e) { raw = null; }
+            if (raw === null || String(raw).trim() === '') { return DEFAULT_SEARCH_DEPTH; }
+            var n = Number(raw);
+            if (isNaN(n) || !isFinite(n)) { return DEFAULT_SEARCH_DEPTH; }
+            n = Math.floor(n);
+            if (n < 0) { return 0; }
+            if (n > MAX_SEARCH_DEPTH) { return MAX_SEARCH_DEPTH; }
+            return n;
+        },
+
+        saveSearchDepth(silent) {
+            if (!this.el.setSearchDepth) { return; }
+            var raw = String(this.el.setSearchDepth.value == null ? '' : this.el.setSearchDepth.value).trim();
+            var n = raw === '' ? DEFAULT_SEARCH_DEPTH : Number(raw);
+            if (isNaN(n) || !isFinite(n)) {
+                if (!silent) {
+                    this.toast('请输入 0–' + MAX_SEARCH_DEPTH + ' 之间的深度', true);
+                    this.el.setSearchDepth.value = this.searchDepth();
+                }
+                return;
+            }
+            n = Math.max(0, Math.min(MAX_SEARCH_DEPTH, Math.floor(n)));
+            try { localStorage.setItem(SEARCH_DEPTH_KEY, String(n)); } catch (e) { /* ignore */ }
+            if (!silent) {
+                this.toast('搜索最大深度：' + n + ' 层');
+                this.el.setSearchDepth.value = n;
+            }
+            // The depth is part of the search key; a running search is stale.
+            if (this.search) {
+                this.searchResults = null;
+                this._searchKeyDone = '';
+                this._searchSeq += 1;
+                this._searching = false;
+                if (this.el.searchInput && this.el.searchInput.value.trim() !== this.search) {
+                    this.el.searchInput.value = this.search;
+                }
+                this.runDeepSearch();
+            }
         },
 
         previewLimitText() {
@@ -1640,6 +1861,7 @@
                     })
                 );
                 this.renderList();
+                this._afterEntriesChanged();
                 this.renderFavs();
                 this.el.upBtn.disabled = !this.bPath;
                 this.setConnected(true);
@@ -1744,6 +1966,7 @@
                     crumbs.map(function (n) { return 'l|' + n.id; })
                 );
                 this.renderList();
+                this._afterEntriesChanged();
                 this.renderFavs();
                 this.el.upBtn.disabled = !node.parent;
             } catch (err) {
@@ -1848,6 +2071,7 @@
                     crumbKeys
                 );
                 this.renderList();
+                this._afterEntriesChanged();
                 this.renderFavs();
                 this.updateFabForSeg('path');
                 this._fillDevSizes(token);
@@ -1992,6 +2216,7 @@
             list.innerHTML = '';
             this._rowIndex = {};
             var entries = this.visibleEntries();
+            this._shownEntries = entries;
             if (!entries.length) {
                 /*
                  * Device paths are read-only, so the usual "新建文件夹或上传"
@@ -2021,7 +2246,13 @@
                 return;
             }
             this.el.empty.hidden = true;
-            entries.forEach(function (entry) { self.renderRow(entry); });
+            // Build the rows in a detached fragment and append them in one
+            // operation. Appending every row directly to the live list forced
+            // a style/layout step per row on the tablet; large folders were
+            // visibly slow to open and to re-render after an action.
+            var frag = (document.createDocumentFragment ? document.createDocumentFragment() : null);
+            entries.forEach(function (entry) { self.renderRow(entry, frag); });
+            if (frag) { list.appendChild(frag); }
             this.syncListTail();
             // Clamp to the new scroll range; this is what restores a folder's
             // remembered position and keeps it after in-place refreshes.
@@ -2094,8 +2325,9 @@
                 : (entry.id || entry.name);
         },
 
-        renderRow(entry) {
+        renderRow(entry, host) {
             var self = this;
+            var parent = host || this.el.list;
             var key = this.rowKey(entry);
             var picked = this.selectMode && !!this.selSet[key];
             var row = el('div', 'row' + (entry.type === 'file' ? ' is-file' : ' is-dir') +
@@ -2124,7 +2356,7 @@
                     if (ev.target.closest('button')) { return; }
                     self.toggleSelect(entry, key, row);
                 });
-                this.el.list.appendChild(row);
+                parent.appendChild(row);
                 if (this._rowIndex) { this._rowIndex[key] = row; }
                 return;
             }
@@ -2228,14 +2460,14 @@
                 }
             });
 
-            this.el.list.appendChild(row);
+            parent.appendChild(row);
             if (this._rowIndex) { this._rowIndex[key] = row; }
 
             // The inline operation bar renders immediately below its own row.
             if (this.ops && this.ops.key === key) {
                 var bar = this.buildOps(entry);
                 bar.setAttribute('data-row-ops', '1');
-                this.el.list.appendChild(bar);
+                parent.appendChild(bar);
             }
         },
 
@@ -4162,6 +4394,16 @@
         openInViewer(opts) {
             var self = this;
             var kind = WH.Pane.kindOf(opts.name, opts.mime || (opts.blob && opts.blob.type));
+            if (kind === 'image') {
+                // The arrows page through this snapshot in the current sort
+                // order. _prepareViewerImages() filled it for the entry that
+                // was just opened; an image opened from outside the list has
+                // a single-item sequence (both arrows disabled).
+                opts.onImageNav = function (delta) { self.stepViewerImage(delta); };
+                opts.imageHasPrev = this._viewerImageIndex > 0;
+                opts.imageHasNext = this._viewerImageIndex >= 0 &&
+                    this._viewerImageIndex < this._viewerImages.length - 1;
+            }
             // 文本文档固定只显示前 1 MB，不走“最大文件打开限制”的拦截。
             if (opts && opts.blob && kind !== 'text' && !this.previewSizeOk(opts.blob.size)) {
                 this.showPreviewLimit(opts.name, opts.blob.size);
@@ -4213,6 +4455,54 @@
             WH.Pane.open(this.el.mediaBody, opts);
             this.renderTabs();
             void self;
+        },
+
+        _isImageEntry(entry) {
+            return !!(entry && entry.type === 'file' && WH.Pane &&
+                typeof WH.Pane.kindOf === 'function' &&
+                WH.Pane.kindOf(entry.name, entry.mime) === 'image');
+        },
+
+        /** Snapshot the images currently listed, in the list's sort order. */
+        _prepareViewerImages(entry) {
+            if (!this._isImageEntry(entry)) {
+                this._viewerImages = [];
+                this._viewerImageIndex = -1;
+                return;
+            }
+            var self = this;
+            var key = this.rowKey(entry);
+            var list = this.visibleEntries().filter(function (e) {
+                return self._isImageEntry(e);
+            });
+            var idx = -1;
+            for (var i = 0; i < list.length; i++) {
+                if (this.rowKey(list[i]) === key) { idx = i; break; }
+            }
+            if (idx < 0) {
+                list = [entry];
+                idx = 0;
+            }
+            this._viewerImages = list;
+            this._viewerImageIndex = idx;
+        },
+
+        /** Open the previous/next image of the current viewer sequence. */
+        async stepViewerImage(delta) {
+            if (this._viewerNavBusy) { return; }
+            var list = this._viewerImages || [];
+            var idx = this._viewerImageIndex + delta;
+            if (idx < 0 || idx >= list.length) { return; }
+            this._viewerImageIndex = idx;
+            this._viewerNavBusy = true;
+            var entry = list[idx];
+            try {
+                if (this.seg === 'b') { await this.previewB(entry); }
+                else if (this.seg === 'path') { await this.previewDev(entry); }
+                else { await this.previewLocal(entry); }
+            } finally {
+                this._viewerNavBusy = false;
+            }
         },
 
         /** 文本文档的预览：无论设置多大，都只截取前 1 MB。 */
@@ -4444,6 +4734,7 @@
                 this.hideProgress();
                 var type = entry.mime || (meta && meta.type) || '';
                 var blob = new Blob(parts, { type: type });
+                this._prepareViewerImages(entry);
                 this.openInViewer({
                     name: entry.name, mime: type, blob: blob,
                     loadAsset: this._assetLoaderB(entry, dev),
@@ -4480,6 +4771,7 @@
                     this.showPreviewLimit(node.name || entry.name, blob.size);
                     return;
                 }
+                this._prepareViewerImages(entry);
                 this.openInViewer(opts);
             } catch (err) { this.toast('无法预览：' + err.message, true); }
         },
@@ -4515,6 +4807,7 @@
                     this.showPreviewLimit(entry.name, blob.size);
                     return;
                 }
+                this._prepareViewerImages(entry);
                 this.openInViewer(opts);
             } catch (err) {
                 this.hideProgress();
@@ -5776,6 +6069,7 @@
             this.el.setHost.value = localStorage.getItem(HOST_KEY) || '';
             this.el.setPort.value = localStorage.getItem(PORT_KEY) || '8070';
             if (this.el.setPreviewMax) { this.el.setPreviewMax.value = this.previewLimitMB(); }
+            if (this.el.setSearchDepth) { this.el.setSearchDepth.value = this.searchDepth(); }
             this.setStatus(this.connected ? '已连接' : '未连接', false);
             this.el.infoServer.textContent = this.connected && API.serverInfo
                 ? (API.serverInfo.hostname + ' · ' + API.serverInfo.version) : '未连接';
@@ -5853,6 +6147,167 @@
         },
 
         // ------------------------------------------------------------- search
+        _searchBaseKey() {
+            var base = '';
+            if (this.seg === 'b') { base = this.bPath || ''; }
+            else if (this.seg === 'local') { base = this.localParent || DB.ROOT; }
+            else if (this.seg === 'path') { base = this.devPath || ''; }
+            return this.seg + '|' + base + '|' + this.search + '|' + this.searchDepth();
+        },
+
+        /** Called after a folder load: keep an open search in sync with it. */
+        _afterEntriesChanged() {
+            if (!this.search) { return; }
+            this.searchResults = null;
+            this._searchKeyDone = '';
+            this._searchSeq += 1;
+            this._searching = false;
+            this.runDeepSearch();
+        },
+
+        /**
+         * Run the query from the current folder down to the configured depth.
+         * Local files are scanned in one IndexedDB read (DB.searchDeep); B/C
+         * use the server's /api/search endpoint, with a recursive /api/list
+         * fallback for an older server. The device-path tab falls back to
+         * walking the directory index through DevFS.list.
+         */
+        async runDeepSearch() {
+            var q = this.search;
+            this._searchSeq += 1;
+            var seq = this._searchSeq;
+            var depth = this.searchDepth();
+            var key = this._searchBaseKey();
+            if (!q || depth <= 0) {
+                this.searchResults = null;
+                this._searching = false;
+                this._searchKeyDone = key;
+                this.renderList();
+                return;
+            }
+            this._searching = true;
+            this.searchResults = null;
+            // Instant feedback: matching rows of the current folder first.
+            this.renderList();
+            var results = null;
+            try {
+                if (this.seg === 'local') {
+                    results = await DB.searchDeep(q, this.localParent || DB.ROOT, depth);
+                } else if (this.seg === 'b') {
+                    if (!this.connected) {
+                        results = [];
+                    } else {
+                        var dev = this.devId();
+                        try {
+                            var res = await API.search(this.bPath || '', q, depth, dev);
+                            results = (res && res.entries) || [];
+                        } catch (e) {
+                            if (e && e.status === 404) {
+                                results = await this._deepSearchRemote(q, depth, dev);
+                            } else { throw e; }
+                        }
+                    }
+                } else {
+                    results = await this._deepSearchPath(q, depth);
+                }
+            } catch (err) {
+                if (seq !== this._searchSeq) { return; }
+                this.searchResults = null;
+                this._searching = false;
+                this._searchKeyDone = key;
+                this.renderList();
+                this.toast('深层搜索失败：' + ((err && err.message) || String(err)), true);
+                return;
+            }
+            if (seq !== this._searchSeq || q !== this.search) { return; }
+            this.searchResults = results || [];
+            this._searching = false;
+            this._searchKeyDone = key;
+            this.renderList();
+            if (this.selectMode && this.el.selectBar) { this.updateSelectBar(); }
+        },
+
+        /** Fallback for older B/C servers: breadth-first /api/list walk. */
+        async _deepSearchRemote(q, depth, dev) {
+            var ql = q.toLowerCase();
+            var out = [];
+            var self = this;
+            var base = this.bPath || '';
+            var scanned = 0;
+            async function walk(dir, level, label) {
+                var data = await API.list(dir, dev);
+                var kids = (data && data.entries) || [];
+                for (var i = 0; i < kids.length; i++) {
+                    var e = kids[i];
+                    if (String(e.name || '').toLowerCase().indexOf(ql) !== -1) {
+                        var hit = {};
+                        for (var k in e) { if (Object.prototype.hasOwnProperty.call(e, k)) { hit[k] = e[k]; } }
+                        hit.searchParent = label || (dir || '');
+                        out.push(hit);
+                        if (out.length >= 500) { return true; }
+                    }
+                    // Never descend from the drive list (would scan a whole
+                    // disk); at a real folder walk child folders only.
+                    if ((e.type === 'folder' || e.type === 'dir') && level < depth && dir) {
+                        scanned += 1;
+                        if (scanned % 20 === 0) {
+                            await new Promise(function (r) { setTimeout(r, 0); });
+                        }
+                        var stop = await walk(e.path, level + 1,
+                            label ? (label.replace(/[\\/]+$/, '') + '\\' + e.name) : e.name);
+                        if (stop) { return true; }
+                    }
+                }
+                return false;
+            }
+            await walk(base, 0, '');
+            void self;
+            return out;
+        },
+
+        /** Deep search on the read-only device-path tab (Chrome directory index). */
+        async _deepSearchPath(q, depth) {
+            var ql = q.toLowerCase();
+            var out = [];
+            var base = this.devPath || '';
+            var scanned = 0;
+            async function walk(dir, level, label) {
+                var data = await WH.DevFS.list(dir);
+                var kids = (data && data.entries) || [];
+                if (data && data.isRoot) { kids = (data.quick || []).slice(); }
+                for (var i = 0; i < kids.length; i++) {
+                    var e = kids[i];
+                    if (String(e.name || '').toLowerCase().indexOf(ql) !== -1) {
+                        var hit = {};
+                        for (var k in e) { if (Object.prototype.hasOwnProperty.call(e, k)) { hit[k] = e[k]; } }
+                        hit.searchParent = label || (dir || '');
+                        out.push(hit);
+                        if (out.length >= 500) { return true; }
+                    }
+                    if (e.type === 'folder' && level < depth && dir) {
+                        scanned += 1;
+                        if (scanned % 10 === 0) {
+                            await new Promise(function (r) { setTimeout(r, 0); });
+                        }
+                        var stop = await walk(e.path, level + 1,
+                            label ? (label + '/' + e.name) : e.name);
+                        if (stop) { return true; }
+                    }
+                }
+                return false;
+            }
+            await walk(base, 0, '');
+            return out;
+        },
+
+        _resetSearchState() {
+            this.searchResults = null;
+            this._searching = false;
+            this._searchKeyDone = '';
+            this._searchSeq += 1;
+            if (this._searchTimer) { clearTimeout(this._searchTimer); this._searchTimer = 0; }
+        },
+
         toggleSearch(show) {
             if (show === undefined) { show = this.el.searchRow.hidden; }
             this.el.searchRow.hidden = !show;
@@ -5861,6 +6316,7 @@
             } else {
                 this.el.searchInput.value = '';
                 this.search = '';
+                this._resetSearchState();
                 this.renderList();
             }
         },

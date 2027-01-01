@@ -531,6 +531,62 @@
             return all.length;
         },
 
+        /*
+         * Batch delete.  The multi-select action on the A side used to loop
+         * over remove(id), which opened a separate transaction (and a fresh
+         * recursive walk) for every selected row.  Here the whole selection is
+         * collected first and removed in ONE readwrite transaction, so either
+         * all of it is gone or nothing is (quota / abort safety), just like a
+         * single delete.  Folders still take their complete subtree with them.
+         * The root node is never removable; unknown ids are ignored.
+         */
+        async removeMany(ids) {
+            var wanted = [];
+            var seenWanted = {};
+            (ids || []).forEach(function (id) {
+                id = String(id == null ? '' : id);
+                if (!id || id === ROOT || seenWanted[id]) { return; }
+                seenWanted[id] = true;
+                wanted.push(id);
+            });
+            if (!wanted.length) { return 0; }
+
+            // One scan builds the parent -> children map.  This is cheaper
+            // than calling list() for every folder in a large selection and
+            // also makes deleting nested folders a simple mark-and-walk.
+            var all = await pReq(txStore('readonly').store.getAll());
+            var byParent = Object.create(null);
+            var known = Object.create(null);
+            all.forEach(function (n) {
+                if (!n || !n.id || n.id === ROOT) { return; }
+                known[n.id] = true;
+                var p = String(n.parent == null ? '' : n.parent);
+                if (!byParent[p]) { byParent[p] = []; }
+                byParent[p].push(n.id);
+            });
+
+            var doomed = Object.create(null);
+            var stack = wanted.slice();
+            while (stack.length) {
+                var nid = stack.pop();
+                if (doomed[nid] || !known[nid]) { continue; }
+                doomed[nid] = true;
+                var kids = byParent[nid];
+                if (kids && kids.length) {
+                    for (var i = 0; i < kids.length; i++) {
+                        if (!doomed[kids[i]]) { stack.push(kids[i]); }
+                    }
+                }
+            }
+            var list = Object.keys(doomed);
+            if (!list.length) { return 0; }
+
+            var t = txStore('readwrite');
+            list.forEach(function (nid) { t.store.delete(nid); });
+            await done(t.tx);
+            return list.length;
+        },
+
         async usage() {
             var t = txStore('readonly');
             var store = t.store;
@@ -556,6 +612,83 @@
             return all.filter(function (n) {
                 return n.id !== ROOT && n.name.toLowerCase().indexOf(query) !== -1;
             }).slice(0, 200);
+        },
+
+        /*
+         * Deep search inside one folder tree.
+         *
+         *   rootId   start folder (defaults to the shared root)
+         *   maxDepth how many folder levels BELOW rootId to descend into;
+         *            0 = only the current folder, 1 = also its subfolders ...
+         *
+         * Called by the A-side search box.  Matching folders are returned too
+         * (so a hit inside 照片/2024 can be opened directly), and every result
+         * carries `searchParent` for the result's meta line.  The scan is one
+         * IndexedDB read plus an in-memory walk, capped at 500 hits so a query
+         * like "a" cannot freeze the tablet while rendering thousands of rows.
+         * Node contents are not copied into the results.
+         */
+        async searchDeep(query, rootId, maxDepth) {
+            query = String(query || '').trim().toLowerCase();
+            if (!query) { return []; }
+            rootId = rootId || ROOT;
+            var depth = Number(maxDepth);
+            if (!isFinite(depth) || depth < 0) { depth = 0; }
+            depth = Math.min(Math.floor(depth), 20);
+
+            var all = await pReq(txStore('readonly').store.getAll());
+            var byId = Object.create(null);
+            var byParent = Object.create(null);
+            all.forEach(function (n) {
+                if (!n || !n.id) { return; }
+                byId[n.id] = n;
+                var p = String(n.parent == null ? '' : n.parent);
+                if (!byParent[p]) { byParent[p] = []; }
+                byParent[p].push(n);
+            });
+            if (!byId[rootId]) { return []; }
+
+            // Display chain for the starting folder, e.g. "/本机文件/照片".
+            var chain = [];
+            var cur = byId[rootId];
+            var guard = 0;
+            while (cur && guard++ < 500) {
+                chain.unshift(cur.name);
+                if (!cur.parent || cur.id === ROOT) { break; }
+                cur = byId[cur.parent];
+            }
+            var rootLabel = '/' + chain.join('/');
+            var out = [];
+            var q = query;
+
+            function walk(parentId, level, label) {
+                if (out.length >= 500) { return; }
+                var kids = byParent[parentId] || [];
+                for (var i = 0; i < kids.length; i++) {
+                    var n = kids[i];
+                    if (!n || n.id === ROOT) { continue; }
+                    if (String(n.name).toLowerCase().indexOf(q) !== -1) {
+                        out.push({
+                            id: n.id,
+                            parent: n.parent,
+                            name: n.name,
+                            type: n.type,
+                            mime: n.mime || '',
+                            size: n.size || 0,
+                            createdAt: n.createdAt,
+                            updatedAt: n.updatedAt,
+                            searchParent: label,
+                        });
+                        if (out.length >= 500) { return; }
+                    }
+                    if (n.type === 'folder' && level < depth) {
+                        walk(n.id, level + 1, label + '/' + n.name);
+                        if (out.length >= 500) { return; }
+                    }
+                }
+            }
+            walk(rootId, 0, rootLabel);
+            return out;
         },
 
         /* Build a File object for sharing/export. */

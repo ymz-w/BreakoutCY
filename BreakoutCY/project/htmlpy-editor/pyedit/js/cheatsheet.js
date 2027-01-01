@@ -30,7 +30,7 @@
       { name: 'pow', sig: 'pow(base, exp)', desc: '幂运算。' },
       { name: 'divmod', sig: 'divmod(a, b)', desc: '返回 (商, 余数)。' },
       { name: 'any / all', sig: 'any(iterable) / all(iterable)', desc: '任一真 / 全部真。' },
-      { name: 'open', sig: 'open(file, mode="r", encoding="utf-8")', desc: '打开文件；项目文件在 /project 下。' },
+      { name: 'open', sig: 'open(file, mode="r", encoding="utf-8")', desc: '读写文件桥 IndexedDB 里的文本文件。相对路径以当前项目目录为基准；详见下方「open / os 与 IndexedDB」。' },
       { name: 'help', sig: 'help(obj)', desc: '查看帮助。' },
       { name: 'dir', sig: 'dir(obj)', desc: '列出属性和方法名。' },
       { name: 'repr', sig: 'repr(obj)', desc: '对象的字符串表示。' },
@@ -77,8 +77,18 @@
     ]},
     { group: 'json / 文件', items: [
       { name: 'json.dumps() / loads()', sig: 'json.dumps(obj, ensure_ascii=False) / json.loads(s)', desc: '对象 ↔ JSON 字符串。' },
-      { name: '读文件', sig: 'open("data.txt", encoding="utf-8").read()', desc: '相对路径以项目根目录为当前目录。' },
-      { name: '写文件', sig: 'open("out.txt", "w", encoding="utf-8").write(s)', desc: '写到虚拟文件系统，不自动回存。' },
+      { name: '读文件', sig: 'open("data.txt", encoding="utf-8").read()', desc: '相对路径以当前项目目录为当前目录（如 /PyEditor/示例项目）。' },
+      { name: '写文件', sig: 'open("out.txt", "w", encoding="utf-8").write(s)', desc: '先写入内存中的 IndexedDB 快照；本次运行 / 终端代码结束后统一回存到文件桥。' },
+    ]},
+    { group: 'open / os 与 IndexedDB（特殊处理）', items: [
+      { name: '存储位置', sig: 'IndexedDB: filebridge v1 / nodes', desc: 'Python 文件不落真实磁盘：open() 和 os 读写的都是文件桥「本机文件」共享库（root 节点）里的文本节点。文件桥、PyEdit 和其它共享该库的页面看到的是同一份数据。' },
+      { name: '根目录与当前目录', sig: 'os.getcwd() → "/PyEditor/示例项目"', desc: 'os 的根目录 "/" 就是文件桥 IndexedDB 根目录（本机文件），可跨项目访问 /PyEditor、/照片 等所有根目录。当前工作目录是正在打开的 PyEdit 项目：相对路径（如 open("data.txt")、os.listdir(".")）仍按当前项目解析。' },
+      { name: '绝对路径与 ..', sig: 'open("/PyEditor/项目/main.py")\nos.listdir("/")', desc: '以 "/" 开头从文件桥根目录开始；"../其它项目/a.py" 可向上访问共享库内的文件，但 ".." 不能越过文件桥根目录。os.path.abspath("x") 返回 "/当前项目/x"。' },
+      { name: 'open() 模式', sig: 'r / w / a / x，可加 b、+（如 w+、r+）', desc: '可读写文件桥里的文本文件，encoding / errors / newline 等参数会被忽略（统一 UTF-8 文本）。文本文件指 .py/.txt/.md/.json/.js/.html/.css/.csv/.xml/.yaml/.ini/.log 等代码与文本扩展名。' },
+      { name: 'os 支持范围', sig: 'listdir / mkdir / remove / unlink / rmdir / rename / getcwd', desc: 'os.path 提供 exists / isfile / isdir / join / dirname / basename / splitext / abspath。os.listdir("/") 能看到文件桥根目录下的全部文件夹和文件名。' },
+      { name: 'IndexedDB 回存时机', sig: '一次运行 / 一段终端代码执行完', desc: '执行期间改动只留在内存快照；结束（包括报错/超时后）由 PyEdit 写回共享库并刷新当前项目树。终端里 os 改了其它项目或根目录文件，也会写回对应节点。' },
+      { name: '二进制与大文件', sig: '图片 / 视频 / 压缩包 / 超过 16MB 的文件', desc: '不出现在 open() 文本快照里：os.listdir / exists 仍能看到名称，但 open() 读写二进制会报错，不能用 os.rename 改名，也不会被回写覆盖。请在文件桥里处理它们。' },
+      { name: '运行中途改了文件', sig: '文件桥 / 其它页面同时写入', desc: 'Python 使用的是本次运行开始时的快照；其它页面在运行中途的改动不会进入这次快照。若同名节点在运行期间被外部删除或改动，回存时以 Python 快照为准（写入会覆盖同名文件内容）。' },
     ]},
     { group: 'time 时间', items: [
       { name: 'time.time()', sig: 'time.time()', desc: '当前时间戳。' },
@@ -97,7 +107,7 @@
       { name: '运行环境', sig: '内存中的项目快照', desc: '每次运行都重新读取项目文件，改完立即生效；运行时新建的文件不会回存。' },
     ]},
     { group: '注意：Skulpt 限制', items: [
-      { name: '标准库不完整', sig: 'math / random / re / collections / datetime …', desc: 'json、os、functools、glob 在 Skulpt 里是占位模块（会抛 NotImplementedError）；numpy、pandas、requests 等第三方库没有。' },
+      { name: '标准库不完整', sig: 'math / random / re / collections / datetime …', desc: 'json、functools、glob 在 Skulpt 里仍是占位模块（会抛 NotImplementedError）；os 已由 PyEdit 替换为上面的 IndexedDB 文件操作实现。numpy、pandas、requests 等第三方库没有。' },
       { name: 'Python 3 子集', sig: '不支持 match / :=', desc: 'class、装饰器、生成器、f-string、推导式、异常处理都支持；match 语句、海象运算符等新语法不支持。' },
       { name: '单次运行 30 秒', sig: 'while True: ...', desc: '死循环会被 execLimit 中断，输出「执行超时」；点终端「重置」再改代码。' },
       { name: '运行时加载很快', sig: '约 1 秒', desc: 'Skulpt 是纯 JavaScript（约 1MB），不联网、不需要 wasm。' },
